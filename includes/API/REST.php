@@ -1,0 +1,50 @@
+<?php
+
+namespace StaffTests\API;
+
+use StaffTests\Models\TestSubmission;
+
+class REST {
+	public static function register() {
+		add_action('rest_api_init', fn() => self::routes());
+	}
+	
+	private static function routes() {
+		register_rest_route('stafftests/v1', '/test-submission', array(
+			'methods' => 'POST',
+			'callback' => fn($request) => TestSubmission::createTestSubmission($request),
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'applicantName' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'applicantEmail' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_email',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'sections' => array(
+					'required' => true,
+					'validate_callback' => function($param) {
+						return is_array($param) and !empty($param);
+					}
+				),
+			),
+			'permission_callback' => function () {
+				return true; // Or implement proper authentication
+			}
+		));
+	}
+}
