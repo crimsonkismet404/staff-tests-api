@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+define('STAFFTESTS_HOME', plugin_dir_url(__FILE__));
+
 // This code is neccesary for autoloading your project structure.
 spl_autoload_register(function ($class) {
     // Only load classes from our plugin's namespace
@@ -37,10 +39,12 @@ use StaffTests\Shortcodes\ShortcodeManager;
 use StaffTests\Actions\ActionManager;
 use StaffTests\API\REST;
 
-// Install must be called like this because of wordpress lifecycle, plugin activation must be run IMMEDIATELY because it's being loaded.
+// Install must be called like this because of wordpress lifecycle, 
+// plugin activation must be run IMMEDIATELY because it's being loaded.
 Install::register(__FILE__);
 
-// These can run after the plugin has been loaded and all "dependencies" within your plugin are ok. Wordpress has a different "init" event for that.
+// These can run after the plugin has been loaded and all "dependencies" within your plugin are ok. 
+// Wordpress has a different "init" event for that.
 add_action('init', fn() => ShortcodeManager::register());
 add_action('init', fn() => ActionManager::register());
 add_action('init', fn() => REST::register());

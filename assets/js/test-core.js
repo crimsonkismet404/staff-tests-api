@@ -1,11 +1,14 @@
+"use strict";
+
 // Global variable for apps to self register when they are loaded.
-app_modules = {};
-API_URL = "/wp-json/stafftests/v1";
+let app_modules = {};
+const API_URL = "/wp-json/stafftests/v1";
 
 class Intermission {
     constructor(title, html, config = {}) {
         this.title = title
         this.html = html
+        this.htmlContainerDoc = undefined; // Used to access the iframe of user defined html.
         this.config = {
             buttonColor: config.buttonColor ?? '#4CAF50',
             maxWidth: config.maxWidth ?? '800px',
@@ -22,13 +25,18 @@ class Intermission {
             throw new Error(`Container with id ${containerId} not found`);
         }
 
+        let makeIframe = false;
+        let IframeHTML = '';
+        if (typeof this.html === "string" && this.html.length !== 0) {
+            makeIframe = true;
+            IframeHTML = '<iframe class="html-container"></iframe>';
+        }
+
         // Create HTML string with all elements
         const htmlString = `
             <div class="intermission-container">
                 <h1>${this.title ?? ""}</h1>
-                <div class="html-container">
-                    ${this.html ?? ""}
-                </div>
+                ${IframeHTML}
                 <div class="nav-container">
                     <button class="next-button">Next</button>
                 </div>
@@ -36,6 +44,15 @@ class Intermission {
         `;
         
         this.container.innerHTML = htmlString;
+        if (makeIframe) {
+            const htmlContainer = document.querySelector(".html-container");
+            this.htmlContainerDoc = appendHTMLToIframe(htmlContainer, this.html);
+            iframeResize({
+                license: 'GPLv3',
+                log: 'collapsed',
+                waitForLoad: true,
+            }, ".html-container");
+        }
         // Get next button and set onclick handler
         const nextButton = document.querySelector('.next-button');
         nextButton.onclick = () => this.taskCompleted();
@@ -53,6 +70,10 @@ class Intermission {
                 max-width: ${this.config.maxWidth};
                 margin: 0 auto;
                 padding: 20px;
+
+                h1 {
+                    all: revert;
+                }
             }
 
             .intermission-container * {
@@ -61,7 +82,9 @@ class Intermission {
             }
             
             .html-container {
-                margin-bottom: 20px;
+                border: none;
+                width: 100%;
+                height: 100vh;
             }
             
             .nav-container {
@@ -308,8 +331,12 @@ class Question {
             buttonColor: config.buttonColor ?? '#4CAF50',
             maxWidth: config.maxWidth ?? '800px',
             fontFamily: config.fontFamily ?? 'Arial, sans-serif',
-            html: html ?? ''
         };
+
+        this.promptContainer = undefined;
+        this.html = html;
+        this.htmlContainerDoc = undefined;
+        this.nextButton = undefined;
         
         this.handler = undefined;
         this.style = undefined;
@@ -322,40 +349,47 @@ class Question {
             throw new Error(`Container with id ${containerId} not found`);
         }
 
-        // Create main question container
-        this.questionContainer = document.createElement("div");
-        this.questionContainer.className = "question-container";
+        let makeIframe = false;
+        let IframeHTML = '';
+        if (typeof this.html === "string" && this.html.length !== 0) {
+            makeIframe = true;
+            IframeHTML = '<iframe class="html-container"></iframe>';
+        }
 
-        // Create prompt container
-        this.promptContainer = document.createElement("div");
-        this.promptContainer.className = "prompt-container";
-        this.questionContainer.appendChild(this.promptContainer);
+        const htmlString = `
+            <div class="question-container">
+                <div class="prompt-container">
+                    <div class="prompt">
+                        <p>${this.prompt}</p>
+                        ${IframeHTML}
+                    </div>
+                </div>
+                <div class="nav-container">
+                    <button class="next-button">Next</button>
+                </div>
+            </div>
+        `;
 
-        // Show the actual prompt
-        const promptDiv = document.createElement("div");
-        promptDiv.className = "prompt";
-        promptDiv.innerHTML = `<p>${this.prompt}</p>${this.config.html}`;
-        this.promptContainer.appendChild(promptDiv);
+        this.container.innerHTML = htmlString;
+        this.promptContainer = this.container.querySelector('.prompt-container');
+        if (makeIframe) {
+            const htmlContainer = document.querySelector(".html-container");
+            this.htmlContainerDoc = appendHTMLToIframe(htmlContainer, this.html);
+            iframeResize({
+                license: 'GPLv3',
+                log: 'collapsed',
+                waitForLoad: true,
+            }, ".html-container");
+        }
 
-        // Create navigation container
-        const navContainer = document.createElement("div");
-        navContainer.className = "nav-container";
-        
-        // Create next button
-        this.nextButton = document.createElement("button");
-        this.nextButton.className = "next-button";
-        this.nextButton.textContent = "Next";
+        // Get next button and set onclick handler
+        this.nextButton = document.querySelector('.next-button');
+        // nextButton disabled by default.
+        this.nextButton.disabled = true;
         this.nextButton.onclick = () => this.taskCompleted();
-        navContainer.appendChild(this.nextButton);
-
-        this.questionContainer.appendChild(navContainer);
 
         // Add styles
         this.addStyles();
-
-        // Clear and append to main container
-        this.container.innerHTML = '';
-        this.container.appendChild(this.questionContainer);
 
         // Show prompt
         this.makeOptions();
@@ -382,6 +416,12 @@ class Question {
                 margin-bottom: 20px;
                 border: 1px solid #ddd;
                 border-radius: 5px;
+            }
+            
+            .html-container {
+                border: none;  
+                width: 100%;
+                height: 100vh;
             }
             
             .options {
@@ -541,11 +581,9 @@ class Question {
             this.nextButton.disabled = this.answer === undefined;
         } else if (this.input_type === "multiple_choice") {
             if (this.answer.length === 0) {
-                console.log("DEBUG: disabling next button");
                 this.nextButton.disabled = true;
             } else {
                 this.nextButton.disabled = false;
-                console.log("DEBUG: enabling next button");
             }
         }
     }
@@ -553,26 +591,30 @@ class Question {
 
 class FlowHandler {
     constructor(config) {
-        this.config = config;
-        this.tests = parseTestConfig(config);
+        this.config = config
+    }
+
+    internal_init() {
+        console.log("Hey loaded, config?");
+        this.tests = parseTestConfig(this.config);
 
         // Create first special intermission for name and email.
         const firstInterHTML = `
             <label for="name">Enter your name</label>
             <input type="text" id="applicant_name" size="30" required />
+            <br><br>
 
             <label for="email">Enter your email</label>
             <input type="email" id="applicant_email" pattern=".+@example\.com" size="30" required />
         `;
-        const firstInter = new Intermission(config.title, firstInterHTML);
+        const firstInter = new Intermission(this.config.title, firstInterHTML);
 
         // Put this intermission at the beginning.
         this.tests.unshift(firstInter);
-
-        // Create container for test flow
-        this.flowContainer = document.createElement('div');
-        this.flowContainer.id = 'test-flow-container';
-        document.body.appendChild(this.flowContainer);
+        
+        // NOTE: Expecting the document where the javascript will be inserted to have the div
+        // already created.
+        this.flowContainer = document.getElementById('test-flow-container');
         for (let test of this.tests) {
             test.handler = this;
         }
@@ -583,7 +625,10 @@ class FlowHandler {
 
     init() {
         // Render first test to get things going
-        this.renderTest(this.currentTest);
+        document.addEventListener('DOMContentLoaded', () => {
+            this.internal_init();
+            this.renderTest(this.currentTest);
+        });
     }
 
     notifyTaskCompletion(test) {
@@ -605,10 +650,11 @@ class FlowHandler {
         const flowContainer = document.getElementById('test-flow-container');
         // Handle special case of getting info from the first intermission.
         if (index === 1) {
-            this.applicantName = document.getElementById("applicant_name").value;
-            this.applicantEmail = document.getElementById("applicant_email").value;
+            const prevTestDoc = this.tests[0].htmlContainerDoc;
+            this.applicantName = prevTestDoc.getElementById("applicant_name").value;
+            this.applicantEmail = prevTestDoc.getElementById("applicant_email").value;
 
-            console.log(this.applicantName, this.applicantEmail);
+            console.log(`applicantName: ${this.applicantName} applicantEmail: ${this.applicantEmail}`);
         }
         // Clear any previous test render before rendering the next.
         flowContainer.innerHTML = '';
@@ -661,6 +707,36 @@ class FlowHandler {
         submitTestResults();
 
     }
+}
+
+function appendHTMLToIframe(iframeElement, htmlString) {
+    // Returns iframe document.
+    const doc = iframeElement.contentDocument;
+    const docHTML = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+            }
+
+        </style>
+        <script src="${iframeResizerChildData.scriptPath}"></script>
+    </head>
+    <body>
+        ${htmlString ?? ""}
+    </body>
+    </html>
+    `
+    doc.open();
+    doc.write(docHTML);
+    doc.close();
+    
+    return doc;
 }
 
 function parseTestConfig(config) {

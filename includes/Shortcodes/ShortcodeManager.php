@@ -6,8 +6,18 @@ use StaffTests\Models\Client;
 
 class ShortcodeManager {
 	public static function register() {
+		add_shortcode('base_test_element', fn() => self::baseTestElement());
+
 		add_shortcode('client_portal', fn() => self::clientPortal());
         add_shortcode('client_portal_new_test', fn() => self::clientPortalNewTest());
+	}
+
+	public static function baseTestElement() {
+		ob_start();
+		?>
+		<div id="test-flow-container"></div>
+		<?php
+		return ob_get_clean();
 	}
 	
 	public static function clientPortal() {
