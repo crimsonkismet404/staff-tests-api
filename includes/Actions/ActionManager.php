@@ -31,30 +31,6 @@ class ActionManager {
 				'1.0.0',
 				true
 			);
-
-			// Load iframe-resizer.parent
-			$js_iframe_resizer_parent_path = STAFFTESTS_HOME . 'assets/js/iframe-resizer/iframe-resizer.parent.js';
-			wp_enqueue_script(
-				'iframe-resizer.parent.js',
-				$js_iframe_resizer_parent_path,
-				array(),        // dependencies (e.g., array('jquery') if needed)
-				'1.0.0',// filemtime($js_core_file),         // version
-				true             // in footer
-			);
-
-			// Load iframe-resizer.child
-			$js_iframe_resizer_child_path = STAFFTESTS_HOME . 'assets/js/iframe-resizer/iframe-resizer.child.js';
-			wp_enqueue_script(
-				'iframe-resizer.child.js',
-				$js_iframe_resizer_child_path,
-				array(),        // dependencies (e.g., array('jquery') if needed)
-				'1.0.0',// filemtime($js_core_file),         // version
-				true             // in footer
-			);
-
-			wp_localize_script('iframe-resizer.child.js', 'iframeResizerChildData', array(
-				'scriptPath' => $js_iframe_resizer_child_path
-			));
 		}
 	}
 	
