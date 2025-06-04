@@ -2,6 +2,7 @@
 
 namespace StaffTests\API;
 
+use StaffTests\Models\Test;
 use StaffTests\Models\TestSubmission;
 
 class REST {
@@ -45,6 +46,27 @@ class REST {
 			'permission_callback' => function () {
 				return true; // Or implement proper authentication
 			}
+		));
+
+		register_rest_route('stafftests/v1', '/test', array(
+			'methods' => 'POST',
+			'callback' => fn($request) => Test::createTest($request),
+			'args' => array(
+				'title' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'configCode' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param);
+					}
+				),
+			)
 		));
 	}
 }

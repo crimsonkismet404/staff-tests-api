@@ -26,16 +26,48 @@ class ShortcodeManager {
 			return $result['msg'];
 		}
 
+		wp_enqueue_script(
+			'client-portal',
+			STAFFTESTS_HOME . 'assets/js/client-portal.js',
+			array(),
+			'1.0.0',
+			true
+    	);
+
+		// --- CODEMIRROR SCRIPTS ---
+		$settings = wp_enqueue_code_editor([
+			'type' => 'application/javascript',
+			'codemirror' => [
+				'lineNumbers' => true,
+			]
+		]);
+
+		if ($settings) {
+			wp_add_inline_style('wp-codemirror', '
+				.CodeMirror {
+					font-size: 14px;
+					min-height: 600px;
+					outline: 1px solid black;
+				}
+				.CodeMirror-focused {
+					outline: 1px solid #00a0d2;
+				}
+			');
+		}
+		// --- END CODEMIRROR SCRIPTS ---
+
 		$user = wp_get_current_user();
+		$portalData = array(
+			'userDisplayName' => $user->display_name,
+			'nonce' => wp_create_nonce('wp_rest'),
+		);
+
+		wp_localize_script('client-portal', 'portalData', $portalData);
+		
+		// Add a root element for javascript to render into.
 		ob_start();
 		?>
-		<h2>Welcome, <?php echo esc_html($user->display_name); ?></h2>
-		<p>This is your client portal.</p>
-		<ul>
-			<li><a href="/create-test">Create New Test</a></li>
-			<li><a href="/edit-test">Edit Existing Test</a></li>
-			<li><a href="/view-submissions">View Submissions</a></li>
-		</ul>
+		<div id="client-portal-root"></div>
 		<?php
 		return ob_get_clean();
 	}
@@ -46,19 +78,31 @@ class ShortcodeManager {
 			return $result['msg'];
 		}
 
-		ob_start();
-		?>
-		<form method="post" action="">
-			<label for="test_title">Test Title:</label><br>
-			<input type="text" name="test_title" id="test_title" style="width: 100%;"><br><br>
+		if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new-test-submit'])) {
+			ob_start();
+			?>
+			<p>Test created with name <?php echo esc_html($_POST['test_title']); ?></p>
+			<?php
+			return ob_get_clean();
+		}
+		else {
+			ob_start();
+			?>
+			<form method="post" action="<?php echo esc_url(get_permalink()); ?>">
+				<label for="test_title">Test Title:</label><br>
+				<input type="text" name="test_title" id="test_title" style="width: 100%;"><br><br>
 
-			<label for="test_code">JavaScript Code:</label><br>
-			<textarea id="test_js_editor" name="test_js"></textarea><br><br>
+				<label for="test_code">JavaScript Code:</label><br>
+				<textarea id="test_js_editor" name="test_js"></textarea><br><br>
 
-			<input type="submit" value="Save Test">
-		</form>
-		<?php
-		return ob_get_clean();
+				<input type="hidden" name="new-test-submit" value="1">
+				<button type="submit">Create Test</button>
+			</form>
+			<?php
+			return ob_get_clean();
+		}
+
+		
 	}
 	
 // ---- HELPER FUNCTIONS, NOT SHORTCODES TO REGISTER ----

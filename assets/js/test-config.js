@@ -1,6 +1,7 @@
 const config = {
-    "testId": "test",
-    "title": "Real State Appointment Scheduler",
+    // Both fields are stored in the database
+    // "testId": "test",
+    // "title": "Real State Appointment Scheduler",
     "sections":
     [
         {
@@ -45,9 +46,7 @@ const config = {
     ]
 }
 
-// All tasks will have a render, addStyles, getResult and taskCompleted methods. 
-// Intermissions will be the only exception to having a getResult, since it's just for presentation. 
-// Getting results from it should be skipped by the flow handler when building the final json.
-
-const flow_handler = new FlowHandler(config);
-flow_handler.init();
+// TODO: You will need to eval() the javascript code after you get a response from the request
+// So this is something that it will be part of the whole flow, you might need a loader.
+// const flow_handler = new FlowHandler(config);
+// flow_handler.init();

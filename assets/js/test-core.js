@@ -4,6 +4,10 @@
 let app_modules = {};
 const API_URL = "/wp-json/stafftests/v1";
 
+// All tasks will have a render, addStyles, getResult and taskCompleted methods. 
+// Intermissions will be the only exception to having a getResult, since it's just for presentation. 
+// Getting results from it should be skipped by the flow handler when building the final json.
+
 class Intermission {
     constructor(title, html, config = {}) {
         this.title = title
@@ -652,7 +656,6 @@ class FlowHandler {
                 
                 const data = await response.json();
                 console.log(data);
-                // return data;
             } catch (error) {
                 console.error('Submission error:', error);
                 throw error;

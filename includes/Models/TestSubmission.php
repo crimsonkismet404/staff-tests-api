@@ -12,7 +12,8 @@ class TestSubmission {
 		// Had to re-encode the json into a string, since the WP REST API parses it automatically and puts it inside an array of arrays
 		$encodedJsonSections = wp_json_encode($params['sections']);
 
-		$insertResult = self::insertTestSubmission($params['testId'], $params['applicantName'], $params['applicantEmail'], $encodedJsonSections);
+		$insertResult = self::insertTestSubmission($params['testId'], $params['applicantName'], 
+						$params['applicantEmail'], $encodedJsonSections);
 
 		if (is_wp_error($insertResult)) {
 			error_log('Insert failed: ' . $insertResult->get_error_message());
@@ -57,19 +58,19 @@ class TestSubmission {
 						'submissionId' => $submissionId
 					];
 				} else {
-					return new WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
+					return new \WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
 				}
 			}
 		}
 
-		return new WP_Error('unique_id_failure', 'Unable to generate a unique submission_id after multiple attempts.');
+		return new \WP_Error('unique_id_failure', 'Unable to generate a unique submission_id after multiple attempts.');
 	}
 	
 	private static function sendConfirmationEmail($applicantName, $applicantEmail, $submissionId) {
 		// TODO: Add the test title in the msg
 		$msg = "Hi $applicantName,
 	
-Thank you for submitting your test. We’ve received it successfully.
+Thank you for submitting your test. We've received it successfully.
 
 Your unique Submission ID is: $submissionId
 

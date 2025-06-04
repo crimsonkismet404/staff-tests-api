@@ -57,7 +57,7 @@ class Install {
 			`test_id` VARCHAR(255) NOT NULL UNIQUE,
 			`client_id` BIGINT UNSIGNED NOT NULL,
 			`title` VARCHAR(255) NOT NULL,
-			`script_path` VARCHAR(512) NOT NULL,
+			`config_code` LONGTEXT,
 			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			`last_modified_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 		);
