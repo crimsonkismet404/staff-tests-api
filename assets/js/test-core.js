@@ -29,7 +29,7 @@ class Intermission {
         }
 
         // Create HTML string with all elements
-        const htmlString = `
+        this.container.innerHTML = `
             <div class="intermission-container">
                 <h1>${this.title ?? ""}</h1>
                 <div class="html-container">
@@ -40,8 +40,6 @@ class Intermission {
                 </div>
             </div>
         `;
-        
-        this.container.innerHTML = htmlString;
 
         // Get next button and set onclick handler
         const nextButton = document.querySelector('.next-button');
@@ -217,7 +215,7 @@ class TaskGroup {
     getResult() {
         const results = [];
         this.tasks.forEach((task) => {
-            if (task instanceof Intermission !== true) {
+            if (!(task instanceof Intermission)) {
                 const r = task.getResult();
                 results.push({
                     "title": task.title,
@@ -332,7 +330,7 @@ class Question {
             throw new Error(`Container with id ${containerId} not found`);
         }
 
-        const htmlString = `
+        this.container.innerHTML = `
             <div class="question-container">
                 <div class="prompt-container">
                     <div class="prompt">
@@ -347,8 +345,6 @@ class Question {
                 </div>
             </div>
         `;
-
-        this.container.innerHTML = htmlString;
         this.promptContainer = this.container.querySelector('.prompt-container');
 
         // Get next button and set onclick handler
@@ -547,11 +543,7 @@ class Question {
         if (this.input_type === "multiple_choice_single") {
             this.nextButton.disabled = this.answer === undefined;
         } else if (this.input_type === "multiple_choice") {
-            if (this.answer.length === 0) {
-                this.nextButton.disabled = true;
-            } else {
-                this.nextButton.disabled = false;
-            }
+            this.nextButton.disabled = this.answer.length === 0;
         }
     }
 }
@@ -629,7 +621,7 @@ class FlowHandler {
             "sections": []
         };
         this.tests.forEach((test) => {
-            if (test instanceof Intermission !== true) {
+            if (!(test instanceof Intermission)) {
                 const r = test.getResult();
                 let resultStr = "result";
                 if (test instanceof TaskGroup) {

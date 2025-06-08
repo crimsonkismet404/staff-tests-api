@@ -92,7 +92,7 @@ class ShortcodeManager {
 				<label for="test_title">Test Title:</label><br>
 				<input type="text" name="test_title" id="test_title" style="width: 100%;"><br><br>
 
-				<label for="test_code">JavaScript Code:</label><br>
+				<label for="test_js_editor">JavaScript Code:</label><br>
 				<textarea id="test_js_editor" name="test_js"></textarea><br><br>
 
 				<input type="hidden" name="new-test-submit" value="1">
@@ -110,7 +110,7 @@ class ShortcodeManager {
 		$result = ['success' => true, 'msg' => ''];
 		if(!Client::isClientLoggedIn()) {
 			$link_to_login = site_url('/login/');
-			// Using heredocs notation because i need to surround the link with ""
+			// Using heredocs notation because I need to surround the link with ""
 			$login_link_html = <<<HTML
 			<a href="$link_to_login">click here</a>
 HTML;

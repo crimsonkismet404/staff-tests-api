@@ -14,6 +14,7 @@ class REST {
 		register_rest_route('stafftests/v1', '/test-submission', array(
 			'methods' => 'POST',
 			'callback' => fn($request) => TestSubmission::createTestSubmission($request),
+			'permission_callback' => '__return_true', // public endpoint
 			'args' => array(
 				'testId' => array(
 					'required' => true,
@@ -42,15 +43,13 @@ class REST {
 						return is_array($param) and !empty($param);
 					}
 				),
-			),
-			'permission_callback' => function () {
-				return true; // Or implement proper authentication
-			}
+			)
 		));
 
 		register_rest_route('stafftests/v1', '/test', array(
 			'methods' => 'POST',
 			'callback' => fn($request) => Test::createTest($request),
+			'permission_callback' => 'is_user_logged_in',
 			'args' => array(
 				'title' => array(
 					'required' => true,
@@ -61,11 +60,25 @@ class REST {
 				),
 				'configCode' => array(
 					'required' => true,
-					'sanitize_callback' => 'sanitize_text_field',
+					// 'sanitize_callback' => 'sanitize_text_field', // Will remove html tags
 					'validate_callback' => function($param) {
 						return is_string($param);
 					}
 				),
+			)
+		));
+
+		register_rest_route('stafftests/v1', '/test', array(
+			'methods' => 'GET',
+			'callback' => fn($request) => Test::readTest($request),
+			'permission_callback' => '__return_true', // public endpoint
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				)
 			)
 		));
 	}

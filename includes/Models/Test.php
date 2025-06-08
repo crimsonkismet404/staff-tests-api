@@ -2,38 +2,32 @@
 
 namespace StaffTests\Models;
 
+use WP_REST_Response;
+use WP_Error;
+use WP_Http;
+
 use StaffTests\DB\Tables;
+use StaffTests\Helpers;
 
 class Test {
     public static function createTest($request) {
         $params = $request->get_json_params();
-
-        // Required to insert data:
-        // test_id, client_id, title(params), config_code(params - configCode)
         $userId = get_current_user_id();
-		if ($userId === 0) {
-			error_log('Test creationg failed: userId is 0');
-			return array(
-				'success' => false,
-				'message' => 'Not authenticated properly.'
-			);
-		}
 
         $insertResult = self::insertTest($userId, $params['title'], $params['configCode']);
 
         if (is_wp_error($insertResult)) {
-			error_log('Insert failed: ' . $insertResult->get_error_message());
-			return array(
-				'success' => false,
-				'message' => 'Test creation failed.',
-			);
+			$error_msg = $insertResult->get_error_message();
+			error_log($error_msg);
+			return new WP_REST_Response(array(
+				'message' => $error_msg,
+			), WP_Http::INTERNAL_SERVER_ERROR);
 		}
 
-        return array(
-			'success' => true,
+        return new WP_REST_Response(array(
 			'message' => 'Test created successfully',
 			'testId' => $insertResult['testId'],
-		);
+		), WP_Http::OK);
     }
 
     public static function insertTest($clientId, $title, $configCode, $maxAttempts=5) {
@@ -41,7 +35,7 @@ class Test {
 		$table = Tables::getTestsTablename();
 
 		for ($i = 0; $i < $maxAttempts; $i++) {
-			$testId = self::generateTestId();
+			$testId = Helpers::generateRandomCharsForId();
 
 			if (!self::testIdExists($testId)) {
 				$inserted = $wpdb->insert(
@@ -61,23 +55,35 @@ class Test {
 						'testId' => $testId
 					];
 				} else {
-					return new \WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
+					return new WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
 				}
 			}
 		}
 
-		return new \WP_Error('unique_id_failure', 'Unable to generate a unique test_id after multiple attempts.');
+		return new WP_Error('unique_id_failure', 'Unable to generate a unique test_id after multiple attempts.');
     }
 
-    private static function generateTestId() {
-		// Generate cryptographically secure random bytes
-		$randomBytes = random_bytes(7);  // 7 bytes = ~10 base64 chars
+	public static function readTest($request) {
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		$testId = $request->get_param('testId');
 
-		// Convert to URL-safe base64
-		$base64 = rtrim(strtr(base64_encode($randomBytes), '+/', '-_'), '=');
+		$row = $wpdb->get_row(
+    		$wpdb->prepare("SELECT * FROM $table WHERE test_id = %d", $testId)
+		);
 
-		// Trim to exactly 10 characters
-		return substr($base64, 0, 10);
+		if ($row) {
+			// Access data: $row->column_name
+			return new WP_REST_Response(array(
+				'message' => "Got the request for test with testId: $testId",
+				'title' => $row->title,
+				'configCode' => $row->config_code,
+			), WP_Http::OK);
+		} else {
+			return new WP_REST_Response(array(
+				'message' => "Test with id: $testId not found.",
+			), WP_Http::NOT_FOUND);
+		}
 	}
 
     public static function testIdExists($testId) {

@@ -2,7 +2,12 @@
 
 namespace StaffTests\Models;
 
+use WP_REST_Response;
+use WP_Error;
+use WP_Http;
+
 use StaffTests\DB\Tables;
+use StaffTests\Helpers;
 
 class TestSubmission {
 	public static function createTestSubmission($request) {
@@ -16,28 +21,30 @@ class TestSubmission {
 						$params['applicantEmail'], $encodedJsonSections);
 
 		if (is_wp_error($insertResult)) {
-			error_log('Insert failed: ' . $insertResult->get_error_message());
-			return array(
-				'success' => false,
-				'message' => 'Test submission failed.',
-			);
+			$error_msg = $insertResult->get_error_message();
+			error_log($error_msg);
+			return new WP_REST_Response(array(
+				'message' => $error_msg,
+			), WP_Http::INTERNAL_SERVER_ERROR);
 		}
 
-		self::sendConfirmationEmail($params['applicantName'], $params['applicantEmail'], $insertResult['submissionId']);
+		self::sendConfirmationEmail($params['applicantName'], $params['applicantEmail'], 
+									$insertResult['submissionId']);
 
-		return array(
-			'success' => true,
+		return new WP_REST_Response(array(
 			'message' => 'Test submitted successfully',
 			'submissionId' => $insertResult['submissionId'],
-		);
+		), WP_Http::OK);
 	}
 	
-	public static function insertTestSubmission($testId, $applicantName, $applicantEmail, $sections, $maxAttempts = 5) {
+	public static function insertTestSubmission($testId, $applicantName, $applicantEmail,
+                                                $sections, $maxAttempts = 5) 
+	{
 		global $wpdb;
 		$table = Tables::getTestSubmissionsTablename();
 
 		for ($i = 0; $i < $maxAttempts; $i++) {
-			$submissionId = self::generateSubmissionId();
+			$submissionId = Helpers::generateRandomCharsForId();
 
 			if (!self::submissionIdExists($submissionId)) {
 				$inserted = $wpdb->insert(
@@ -58,12 +65,12 @@ class TestSubmission {
 						'submissionId' => $submissionId
 					];
 				} else {
-					return new \WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
+					return new WP_Error('db_insert_error', 'Insert failed.', $wpdb->last_error);
 				}
 			}
 		}
 
-		return new \WP_Error('unique_id_failure', 'Unable to generate a unique submission_id after multiple attempts.');
+		return new WP_Error('unique_id_failure', 'Unable to generate a unique submission_id after multiple attempts.');
 	}
 	
 	private static function sendConfirmationEmail($applicantName, $applicantEmail, $submissionId) {
@@ -82,17 +89,6 @@ Best regards,
 Staff Tests Team";
 	
 		wp_mail($applicantEmail, 'Test Completed', $msg);
-	}
-	
-	private static function generateSubmissionId() {
-		// Generate cryptographically secure random bytes
-		$randomBytes = random_bytes(7);  // 7 bytes = ~10 base64 chars
-
-		// Convert to URL-safe base64
-		$base64 = rtrim(strtr(base64_encode($randomBytes), '+/', '-_'), '=');
-
-		// Trim to exactly 10 characters
-		return substr($base64, 0, 10);
 	}
 	
 	public static function submissionIdExists($submissionId) {
