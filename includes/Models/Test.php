@@ -69,7 +69,7 @@ class Test {
 		$testId = $request->get_param('testId');
 
 		$row = $wpdb->get_row(
-    		$wpdb->prepare("SELECT * FROM $table WHERE test_id = %d", $testId)
+    		$wpdb->prepare("SELECT * FROM $table WHERE test_id = %s", $testId)
 		);
 
 		if ($row) {
@@ -84,6 +84,96 @@ class Test {
 				'message' => "Test with id: $testId not found.",
 			), WP_Http::NOT_FOUND);
 		}
+	}
+
+	public static function updateTest($request) {
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		$params = $request->get_json_params();
+
+		if (!self::testIdExists($params["testId"])) {
+			return new WP_REST_Response(array(
+				'message' => "Test not found, unable to update",
+			), WP_Http::NOT_FOUND);
+		}
+
+		$result = $wpdb->update(
+			$table,
+			array(
+				'title' => $params['title'],
+				'config_code' => $params['configCode']
+			), // data to update
+			array('test_id' => $params['testId']), // where clause
+			array('%s', '%s'), // data format
+			array('%s') // where format
+    	);
+
+		if ($result === false) {
+			return new WP_REST_Response(array(
+				'message' => "Test update failed: $wpdb->last_error",
+			), WP_Http::INTERNAL_SERVER_ERROR);
+		} else {
+			return new WP_REST_Response(array(
+				'message' => 'Test updated successfully',
+			), WP_Http::OK);
+		}
+	}
+
+	public static function deleteTest($request) {
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		$params = $request->get_json_params();
+
+		$result = $wpdb->delete(
+			$table,
+			array('test_id' => $params['testId']), // where
+			array('%s') // where format
+    	);
+
+		if ($result === false) {
+			return new WP_REST_Response(array(
+				'message' => "Test deletion failed: $wpdb->last_error",
+			), WP_Http::INTERNAL_SERVER_ERROR);
+		} elseif ($result === 0) {
+			return new WP_REST_Response(array(
+				'message' => 'Could not find test to delete with id: ' . $params['testId'],
+			), WP_Http::NOT_FOUND);
+		} else {
+			return new WP_REST_Response(array(
+				'message' => 'Test deleted successfully',
+			), WP_Http::OK);
+		}
+	}
+
+	public static function getAllTests($request) {
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		
+		$fields = $request->get_param('fields');
+		$clientId = get_current_user_id();
+
+		if ($fields !== '*') {
+			$allowed_columns = array('title', 'config_code', 'test_id', 'created_at', 'last_modified_at'); // Define your allowed columns
+			$requested_fields = array_map('trim', explode(',', $fields));
+			$safe_fields = array_intersect($requested_fields, $allowed_columns);
+			
+			if (empty($safe_fields)) {
+				return new WP_REST_Response(
+					array('error' => 'No valid fields specified'),
+					400
+				);
+			}
+			
+			$select_clause = implode(', ', $safe_fields);
+		} else {
+			$select_clause = '*';
+		}
+		
+		$results = $wpdb->get_results(
+			$wpdb->prepare("SELECT $select_clause FROM $table WHERE client_id = %d", $clientId)
+		);
+
+		return new WP_REST_Response($results, WP_Http::OK);
 	}
 
     public static function testIdExists($testId) {

@@ -81,5 +81,61 @@ class REST {
 				)
 			)
 		));
+
+		register_rest_route('stafftests/v1', '/test', array(
+			'methods' => 'PATCH',
+			'callback' => fn($request) => Test::updateTest($request),
+			'permission_callback' => 'is_user_logged_in',
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'title' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'configCode' => array(
+					'required' => true,
+					// 'sanitize_callback' => 'sanitize_text_field', // Will remove html tags
+					'validate_callback' => function($param) {
+						return is_string($param);
+					}
+				),
+			)
+		));
+
+		register_rest_route('stafftests/v1', '/test', array(
+			'methods' => 'DELETE',
+			'callback' => fn($request) => Test::deleteTest($request),
+			'permission_callback' => 'is_user_logged_in',
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				)
+			)
+		));
+
+		register_rest_route('stafftests/v1', '/all-tests', array(
+			'methods' => 'GET',
+			'callback' => fn($request) => Test::getAllTests($request),
+			'permission_callback' => 'is_user_logged_in',
+			'args' => array(
+				'fields' => array(
+					'default' => '*',
+					'sanitize_callback' => 'sanitize_text_field'
+            	)
+			)
+		));
 	}
 }
