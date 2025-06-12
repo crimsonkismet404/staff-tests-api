@@ -86,6 +86,21 @@ class Test {
 		}
 	}
 
+	public static function readTestDataOnly($request) {
+		//TODO: Figure out a way to decouple the REST responses from actually getting
+		// stuff from the database. Wrapper functions might work alright. Shit.
+
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		$testId = $request['testId'];
+
+		$row = $wpdb->get_row(
+    		$wpdb->prepare("SELECT * FROM $table WHERE test_id = %s", $testId)
+		);
+
+		return $row;
+	}
+
 	public static function updateTest($request) {
 		global $wpdb;
 		$table = Tables::getTestsTablename();

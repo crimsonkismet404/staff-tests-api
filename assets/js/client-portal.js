@@ -155,7 +155,7 @@ class ClientPortalApp {
                 this.codeEditorInstance.codemirror.refresh();
 
                 const templateConfig = [
-                    'const config = {',
+                    'const TEST_CONFIG = {',
                     '   "sections":',
                     '   [',
                     '       {',
@@ -240,13 +240,20 @@ class ClientPortalApp {
                     onEdit: (testId, testData) => {
                         app.navigate('editor', {testId});
                     },
-                    //TODO: Finish these brah
-                    // onTakeTest: (testId, testData) => {
-                    //     app.navigate('editor', {testId});
-                    // },
-                    // onDelete: (testId, testData) => {
-                    //     app.navigate('editor', {testId});
-                    // },
+                    onTakeTest: (testId, testData) => {
+                        const newURL = `${window.location.origin}/test/?testId=${testId}`;
+                        window.open(newURL, '_blank');
+                    },
+                    onDelete: (testId, testData) => {
+                        const deleteOk = confirm(`Are you sure you want to delete test "${testData.title}"?`);
+                        //TODO: Use a promise here to actually delete the element from the UI
+                        //if you got the appropiate response from the server rather than 
+                        //deleting if the user confirms the dialog.
+                        if(deleteOk) {
+                            app.fetchTestDelete({testId});
+                        }
+                        return deleteOk;
+                    },
                 });
                 app.fetchAllTests(["title", "test_id", "created_at", "last_modified_at"]).then(data => {
                     console.log("Logging all test data");
@@ -266,18 +273,63 @@ class ClientPortalApp {
             this.viewElement = viewElement;
             this.init = function() {
                 this.submissionsContainer = this.viewElement.querySelector('#submissions-container');
+                this.container = new ContentContainer(this.submissionsContainer, {
+                    title: 'Datamark, Inc',
+                    subtitle: 'Dashboard',
+                    tabs: [
+                        {
+                            id: 'overview',
+                            label: 'Overview',
+                            title: 'Dashboard Overview',
+                            subtitle: 'Key metrics and system status',
+                            icon: '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"></path></svg>'
+                        },
+                        {
+                            id: 'analytics',
+                            label: 'Analytics',
+                            title: 'Analytics Dashboard',
+                            subtitle: 'Detailed performance metrics',
+                            badge: 'New',
+                            icon: '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"></path></svg>'
+                        }
+                    ],
+                    defaultTab: 'overview'
+                });
+
+                // Set up tab click handlers
+                this.container.onTabClick('overview', (tab, contentElement) => {
+                    return `
+                        <div class="content-container__stats">
+                            <div class="content-container__stat-card">
+                                <div class="content-container__stat-number">1,247</div>
+                                <div class="content-container__stat-label">Total Users</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                this.container.onTabClick('analytics', (tab, contentElement) => {
+                    // Custom logic here
+                    contentElement.innerHTML = '<h3>Loading analytics...</h3>';
+                    // Simulate async data loading
+                    setTimeout(() => {
+                        contentElement.innerHTML = '<h3>Analytics loaded!</h3>';
+                    }, 1000);
+                });
+                
             }
 
             this.show = function() {
                 // TODO: Retrieve tests and listing
-                this.submissionsContainer.innerHTML = `
-                <h5>Coming soon!</h5>
-                <ul>
-                    <li>Submission 1</li>
-                    <li>Submission 2</li>
-                    <li>Submission 3</li>
-                </ul>
-                `;
+                // this.submissionsContainer.innerHTML = `
+                // <h5>Coming soon!</h5>
+                // <ul>
+                //     <li>Submission 1</li>
+                //     <li>Submission 2</li>
+                //     <li>Submission 3</li>
+                // </ul>
+                // `;
+                this.container.init();
             }
         }
         );
@@ -396,11 +448,40 @@ class ClientPortalApp {
         }
     }
 
+    async fetchTestDelete(toSend) {
+        // Requires only testId
+        try {
+            const response = await fetch(`${API_URL}/test`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': portalData.nonce
+                },
+                body: JSON.stringify(toSend)
+            });
+
+            if(!response.ok) { 
+                throw new Error(`Response status ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log(data);
+
+            //TODO: Decouple the toast behaviour so this function is purely for sending a 
+            //request to the server. 
+            this.toastSystem.show('success', 'Test deleted', 'RIP IN PEPPERONI', 5000);
+
+        } catch (error) {
+            this.toastSystem.show('error', 'Failed to delete test', error, 5000);
+            throw error;
+        }
+    }
+
     async fetchTestById(testId) {
         try {
             const response = await fetch(`${API_URL}/test?testId=${testId}`);
             const data = await response.json();
-            return data
+            return data;
         } catch (error) {
             throw error;
         }
@@ -1199,6 +1280,476 @@ class Table {
         });
         
         this.checkEmptyState();
+    }
+}
+
+class ContentContainer {
+    constructor(rootElement, options = {}) {
+        this.rootElement = rootElement;
+        this.options = {
+            title: options.title || 'Dashboard',
+            subtitle: options.subtitle || 'Management Console',
+            tabs: options.tabs || [],
+            defaultTab: options.defaultTab || null,
+            ...options
+        };
+        
+        this.currentTab = null;
+        this.tabCallbacks = new Map();
+        this.styleId = 'content-container-styles';
+        
+        this.init();
+    }
+    
+    init() {
+        this.addStyles();
+        this.render();
+        this.bindEvents();
+        
+        // Set default tab if specified
+        if (this.options.defaultTab) {
+            this.setActiveTab(this.options.defaultTab);
+        } else if (this.options.tabs.length > 0) {
+            this.setActiveTab(this.options.tabs[0].id);
+        }
+    }
+    
+    addStyles() {
+        // Check if styles are already added
+        if (document.getElementById(this.styleId)) {
+            return;
+        }
+        
+        const style = document.createElement('style');
+        style.id = this.styleId;
+        style.textContent = `
+        .content-container {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            margin: 0;
+            /* padding: 20px; NO PADDING */ 
+            box-sizing: border-box;
+            min-height: 100vh;
+        }
+
+        .content-container *,
+        .content-container *::before,
+        .content-container *::after {
+            box-sizing: border-box;
+        }
+
+        .content-container__layout {
+            /* max-width: 1400px; LEAVING AS FULL WIDTH */
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            min-height: calc(100vh - 40px);
+        }
+
+        .content-container__sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-container__header {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .content-container__title {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 0;
+            padding: 0;
+        }
+
+        .content-container__subtitle {
+            font-size: 14px;
+            margin: 4px 0 0 0;
+            opacity: 0.8;
+        }
+
+        .content-container__tabs {
+            flex: 1;
+            padding: 16px 0;
+            list-style: none;
+            margin: 0;
+        }
+
+        .content-container__tab {
+            margin: 0;
+            padding: 0;
+        }
+
+        .content-container__tab-button {
+            width: 100%;
+            background: none;
+            border: none;
+            color: white;
+            padding: 16px 20px;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            opacity: 0.8;
+        }
+
+        .content-container__tab-button:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            opacity: 1;
+            transform: translateX(4px);
+        }
+
+        .content-container__tab-button--active {
+            background-color: rgba(255, 255, 255, 0.15);
+            opacity: 1;
+            border-right: 3px solid white;
+        }
+
+        .content-container__tab-button--active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: white;
+        }
+
+        .content-container__tab-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .content-container__tab-text {
+            flex: 1;
+        }
+
+        .content-container__tab-badge {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        .content-container__content {
+            flex: 1;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content-container__content-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 24px;
+        }
+
+        .content-container__content-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+            color: #1e293b;
+        }
+
+        .content-container__content-subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .content-container__content-body {
+            flex: 1;
+            padding: 24px;
+            background: white;
+            margin: 0;
+        }
+
+        .content-container__card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .content-container__card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 12px 0;
+            color: #1e293b;
+        }
+
+        .content-container__card-text {
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .content-container__stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin: 0;
+        }
+
+        .content-container__stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .content-container__stat-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin: 0 0 4px 0;
+        }
+
+        .content-container__stat-label {
+            font-size: 14px;
+            color: #64748b;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+        }
+
+        .content-container__button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .content-container__button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .content-container {
+                padding: 10px;
+            }
+
+            .content-container__layout {
+                flex-direction: column;
+                min-height: auto;
+            }
+
+            .content-container__sidebar {
+                width: 100%;
+                order: 2;
+            }
+
+            .content-container__tabs {
+                display: flex;
+                overflow-x: auto;
+                padding: 12px;
+                gap: 8px;
+            }
+
+            .content-container__tab {
+                flex-shrink: 0;
+            }
+
+            .content-container__tab-button {
+                white-space: nowrap;
+                padding: 12px 16px;
+                border-radius: 8px;
+                transform: none !important;
+            }
+
+            .content-container__tab-button--active::before {
+                display: none;
+            }
+
+            .content-container__content {
+                order: 1;
+            }
+
+            .content-container__content-header {
+                padding: 16px 20px;
+            }
+
+            .content-container__content-body {
+                padding: 20px;
+            }
+
+            .content-container__content-title {
+                font-size: 20px;
+            }
+        }
+        `;
+        
+        document.head.appendChild(style);
+    }
+    
+    render() {
+        this.rootElement.innerHTML = `
+        <div class="content-container">
+            <div class="content-container__layout">
+                <!-- Sidebar -->
+                <aside class="content-container__sidebar">
+                    <div class="content-container__header">
+                        <h1 class="content-container__title">${this.options.title}</h1>
+                        <p class="content-container__subtitle">${this.options.subtitle}</p>
+                    </div>
+                    
+                    <ul class="content-container__tabs">
+                        ${this.renderTabs()}
+                    </ul>
+                </aside>
+                
+                <!-- Main Content -->
+                <main class="content-container__content">
+                    <div class="content-container__content-header">
+                        <h2 class="content-container__content-title" id="contentTitle"></h2>
+                        <p class="content-container__content-subtitle" id="contentSubtitle"></p>
+                    </div>
+                    
+                    <div class="content-container__content-body" id="contentBody">
+                        <!-- Content will be loaded here -->
+                    </div>
+                </main>
+            </div>
+        </div>
+        `;
+    }
+    
+    renderTabs() {
+        return this.options.tabs.map(tab => `
+        <li class="content-container__tab">
+            <button class="content-container__tab-button" data-tab="${tab.id}">
+                ${tab.icon ? `<div class="content-container__tab-icon">${tab.icon}</div>` : ''}
+                <span class="content-container__tab-text">${tab.label}</span>
+                ${tab.badge ? `<span class="content-container__tab-badge">${tab.badge}</span>` : ''}
+            </button>
+        </li>
+        `).join('');
+    }
+    
+    bindEvents() {
+        const tabButtons = this.rootElement.querySelectorAll('.content-container__tab-button');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const tabId = e.currentTarget.getAttribute('data-tab');
+                this.setActiveTab(tabId);
+            });
+        });
+    }
+    
+    setActiveTab(tabId) {
+        // Remove active class from all tabs
+        const tabButtons = this.rootElement.querySelectorAll('.content-container__tab-button');
+        tabButtons.forEach(btn => btn.classList.remove('content-container__tab-button--active'));
+        
+        // Add active class to clicked tab
+        const activeButton = this.rootElement.querySelector(`[data-tab="${tabId}"]`);
+        if (activeButton) {
+            activeButton.classList.add('content-container__tab-button--active');
+        }
+        
+        // Find tab data
+        const tab = this.options.tabs.find(t => t.id === tabId);
+        if (!tab) return;
+        
+        // Update content
+        const contentTitle = this.rootElement.querySelector('#contentTitle');
+        const contentSubtitle = this.rootElement.querySelector('#contentSubtitle');
+        const contentBody = this.rootElement.querySelector('#contentBody');
+        
+        if (contentTitle) contentTitle.textContent = tab.title || tab.label;
+        if (contentSubtitle) contentSubtitle.textContent = tab.subtitle || '';
+        
+        this.currentTab = tabId;
+        
+        // Execute callback if provided
+        const callback = this.tabCallbacks.get(tabId);
+        if (callback) {
+            const result = callback(tab, contentBody);
+            // If callback returns HTML string, set it as content
+            if (typeof result === 'string') {
+                contentBody.innerHTML = result;
+            }
+        } else if (tab.content) {
+            // Use static content if no callback
+            contentBody.innerHTML = tab.content;
+        }
+    }
+    
+    // Public API methods
+    addTab(tab) {
+        this.options.tabs.push(tab);
+        this.render();
+        this.bindEvents();
+    }
+    
+    removeTab(tabId) {
+        this.options.tabs = this.options.tabs.filter(tab => tab.id !== tabId);
+        this.tabCallbacks.delete(tabId);
+        this.render();
+        this.bindEvents();
+    }
+    
+    onTabClick(tabId, callback) {
+        this.tabCallbacks.set(tabId, callback);
+    }
+    
+    updateTabBadge(tabId, badge) {
+        const tab = this.options.tabs.find(t => t.id === tabId);
+        if (tab) {
+            tab.badge = badge;
+            this.render();
+            this.bindEvents();
+            // Restore active tab
+            if (this.currentTab) {
+                this.setActiveTab(this.currentTab);
+            }
+        }
+    }
+    
+    getCurrentTab() {
+        return this.currentTab;
+    }
+    
+    destroy() {
+        // Remove event listeners and clean up
+        this.rootElement.innerHTML = '';
+        this.tabCallbacks.clear();
     }
 }
 

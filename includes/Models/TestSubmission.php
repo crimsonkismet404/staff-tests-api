@@ -6,6 +6,7 @@ use WP_REST_Response;
 use WP_Error;
 use WP_Http;
 
+use StaffTests\Models\Test;
 use StaffTests\DB\Tables;
 use StaffTests\Helpers;
 
@@ -28,8 +29,12 @@ class TestSubmission {
 			), WP_Http::INTERNAL_SERVER_ERROR);
 		}
 
+		$testData = Test::readTestDataOnly(array(
+			'testId' => $params['testId']
+		));
+
 		self::sendConfirmationEmail($params['applicantName'], $params['applicantEmail'], 
-									$insertResult['submissionId']);
+									$insertResult['submissionId'], $testData->title);
 
 		return new WP_REST_Response(array(
 			'message' => 'Test submitted successfully',
@@ -73,7 +78,7 @@ class TestSubmission {
 		return new WP_Error('unique_id_failure', 'Unable to generate a unique submission_id after multiple attempts.');
 	}
 	
-	private static function sendConfirmationEmail($applicantName, $applicantEmail, $submissionId) {
+	private static function sendConfirmationEmail($applicantName, $applicantEmail, $submissionId, $testTitle) {
 		// TODO: Add the test title in the msg
 		$msg = "Hi $applicantName,
 	
@@ -88,7 +93,7 @@ Your test answers will be reviewed, and you will receive a response if you are s
 Best regards,
 Staff Tests Team";
 	
-		wp_mail($applicantEmail, 'Test Completed', $msg);
+		wp_mail($applicantEmail, "$testTitle - Completed", $msg);
 	}
 	
 	public static function submissionIdExists($submissionId) {

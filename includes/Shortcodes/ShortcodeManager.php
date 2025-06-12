@@ -6,13 +6,30 @@ use StaffTests\Models\Client;
 
 class ShortcodeManager {
 	public static function register() {
-		add_shortcode('base_test_element', fn() => self::baseTestElement());
+		add_shortcode('testLoader', fn() => self::testLoader());
 
 		add_shortcode('client_portal', fn() => self::clientPortal());
         add_shortcode('client_portal_new_test', fn() => self::clientPortalNewTest());
 	}
 
-	public static function baseTestElement() {
+	public static function testLoader() {
+		$js_core_path = STAFFTESTS_HOME . 'assets/js/test-core.js';
+		$js_loader_path = STAFFTESTS_HOME . 'assets/js/test-loader.js';
+		wp_enqueue_script(
+			'test-core.js',
+			$js_core_path,
+			array(),        // dependencies (e.g., array('jquery') if needed)
+			'1.0.0',// filemtime($js_core_file),         // version
+			true             // in footer
+		);
+		wp_enqueue_script(
+			'test-loader.js',
+			$js_loader_path,
+			array(),
+			'1.0.0',
+			true
+		);
+
 		ob_start();
 		?>
 		<div id="test-flow-container"></div>

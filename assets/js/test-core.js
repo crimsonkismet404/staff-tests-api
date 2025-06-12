@@ -549,7 +549,9 @@ class Question {
 }
 
 class FlowHandler {
-    constructor(config) {
+    constructor(testTitle, testId, config) {
+        this.testTitle = testTitle;
+        this.testId = testId;
         this.config = config
         this.tests = parseTestConfig(this.config);
 
@@ -562,7 +564,7 @@ class FlowHandler {
             <label for="email">Enter your email</label>
             <input type="email" id="applicant-email" pattern=".+@example\.com" size="30" required />
         `;
-        const firstInter = new Intermission(this.config.title, firstInterHTML);
+        const firstInter = new Intermission(this.testTitle, firstInterHTML);
 
         // Put this intermission at the beginning.
         this.tests.unshift(firstInter);
@@ -615,7 +617,7 @@ class FlowHandler {
     endOfTests() {
         this.flowContainer.innerHTML = '<h1>All tests are done!</h1>';
         const results = {
-            "testId": this.config.testId,
+            "testId": this.testId,
             "applicantName": this.applicantName,
             "applicantEmail": this.applicantEmail,
             "sections": []
@@ -660,10 +662,6 @@ class FlowHandler {
 }
 
 function parseTestConfig(config) {
-    if (config.testId === undefined) {
-        throw new Error("Test doesn't have an test_id, should have one.")
-    }
-
     const tests = []
     config.sections.forEach((section, index) => {
         try {

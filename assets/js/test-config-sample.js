@@ -1,7 +1,4 @@
-const config = {
-    // Both fields are stored in the database
-    // "testId": "test",
-    // "title": "Real State Appointment Scheduler",
+const TEST_CONFIG = {
     "sections":
     [
         {
@@ -45,8 +42,3 @@ const config = {
         }
     ]
 }
-
-// TODO: You will need to eval() the javascript code after you get a response from the request
-// So this is something that it will be part of the whole flow, you might need a loader.
-// const flow_handler = new FlowHandler(config);
-// flow_handler.init();
