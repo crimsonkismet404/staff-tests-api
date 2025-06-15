@@ -39,6 +39,8 @@ class Install {
 			`applicant_email` VARCHAR(255) NOT NULL,
 			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			`sections` JSON NOT NULL,
+			`ip_address` VARCHAR(45) NOT NULL,
+			`country` VARCHAR(255) NOT NULL,
 			INDEX(`test_id`),
 			INDEX(`applicant_email`)
 		);
@@ -76,9 +78,9 @@ class Install {
 			`test_id` VARCHAR(255) NOT NULL,
 			`applicant_name` VARCHAR(255) NOT NULL,
 			`applicant_email` VARCHAR(255) NOT NULL,
-			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			`ip_address` VARCHAR(45) NOT NULL,
 			`country` VARCHAR(255) NOT NULL,
+			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			INDEX(`test_id`),
 			INDEX(`applicant_email`)
 		);

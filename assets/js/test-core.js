@@ -606,8 +606,16 @@ class FlowHandler {
         if (index === 1) {
             this.applicantName = document.getElementById("applicant-name").value;
             this.applicantEmail = document.getElementById("applicant-email").value;
-
-            console.log(`applicantName: ${this.applicantName} applicantEmail: ${this.applicantEmail}`);
+            const toSend = {
+                "testId": this.testId,
+                "applicantName": this.applicantName,
+                "applicantEmail": this.applicantEmail,
+            }
+            this.fetchTestPreSubmissionCreate(toSend).then( ({ response, data }) => {
+                if(response.ok) {
+                    console.log(`server response: ${data.message}`);
+                }
+            });
         }
         // Clear any previous test render before rendering the next.
         flowContainer.innerHTML = '';
@@ -658,6 +666,23 @@ class FlowHandler {
 
         submitTestResults();
 
+    }
+
+    async fetchTestPreSubmissionCreate(toSend) {
+        try {
+            const response = await fetch(`${API_URL}/test-pre-submission`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(toSend)
+            });
+            
+            const data = await response.json();
+            return {response, data};
+        } catch (error) {
+            throw error;
+        }
     }
 }
 

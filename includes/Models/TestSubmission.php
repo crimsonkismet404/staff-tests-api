@@ -18,8 +18,12 @@ class TestSubmission {
 		// Had to re-encode the json into a string, since the WP REST API parses it automatically and puts it inside an array of arrays
 		$encodedJsonSections = wp_json_encode($params['sections']);
 
+		$geoInfo = geoip_detect2_get_info_from_current_ip();
+        $ipAddress = geoip_detect2_get_client_ip();
+        $country = $geoInfo->country->name;
+
 		$insertResult = self::insertTestSubmission($params['testId'], $params['applicantName'], 
-						$params['applicantEmail'], $encodedJsonSections);
+						$params['applicantEmail'], $encodedJsonSections, $ipAddress, $country);
 
 		if (is_wp_error($insertResult)) {
 			$error_msg = $insertResult->get_error_message();
@@ -43,7 +47,7 @@ class TestSubmission {
 	}
 	
 	public static function insertTestSubmission($testId, $applicantName, $applicantEmail,
-                                                $sections, $maxAttempts = 5) 
+                                                $sections, $ipAddress, $country, $maxAttempts = 5) 
 	{
 		global $wpdb;
 		$table = Tables::getTestSubmissionsTablename();
@@ -60,8 +64,10 @@ class TestSubmission {
 						'applicant_name'  => $applicantName,
 						'applicant_email' => $applicantEmail,
 						'sections'        => $sections,
+						'ip_address'      => $ipAddress,
+						'country'         => $country,
 					],
-					['%s', '%s', '%s', '%s', '%s']
+					['%s', '%s', '%s', '%s', '%s', '%s', '%s']
 				);
 
 				if ($inserted !== false) {

@@ -4,6 +4,7 @@ namespace StaffTests\API;
 
 use StaffTests\Models\Test;
 use StaffTests\Models\TestSubmission;
+use StaffTests\Models\TestPreSubmission;
 
 class REST {
 	public static function register() {
@@ -135,6 +136,35 @@ class REST {
 					'default' => '*',
 					'sanitize_callback' => 'sanitize_text_field'
             	)
+			)
+		));
+
+		register_rest_route('stafftests/v1', '/test-pre-submission', array(
+			'methods' => 'POST',
+			'callback' => fn($request) => TestPreSubmission::createTestPreSubmission($request),
+			'permission_callback' => '__return_true', // public endpoint
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'applicantName' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				),
+				'applicantEmail' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_email',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				), //ip_address and country part of the schema, but set in the callback.
 			)
 		));
 	}
