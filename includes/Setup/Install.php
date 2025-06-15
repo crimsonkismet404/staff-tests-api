@@ -13,7 +13,7 @@ class Install {
 	public static function addClientRole() {
 		add_role('client', 'Client', [
 			'read' => true,
-			'upload_files' => false,
+			'upload_files' => true,
 			// Add custom caps if needed later
     	]);
 	}
@@ -24,6 +24,7 @@ class Install {
 		
 		self::createTestSubmissionsTable();
 		self::createTestsTable();
+		self::createTestPreSubmissionsTable();
 	}
 	
 	public static function createTestSubmissionsTable() {
@@ -60,6 +61,26 @@ class Install {
 			`config_code` LONGTEXT,
 			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			`last_modified_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+		);
+		";
+	
+    	dbDelta($sql);
+	}
+
+	public static function createTestPreSubmissionsTable() {
+		$tableName = Tables::getTestPreSubmissionsTablename();
+	
+		$sql = "
+		CREATE TABLE `$tableName` (
+			`id` INT AUTO_INCREMENT PRIMARY KEY,
+			`test_id` VARCHAR(255) NOT NULL,
+			`applicant_name` VARCHAR(255) NOT NULL,
+			`applicant_email` VARCHAR(255) NOT NULL,
+			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			`ip_address` VARCHAR(45) NOT NULL,
+			`country` VARCHAR(255) NOT NULL,
+			INDEX(`test_id`),
+			INDEX(`applicant_email`)
 		);
 		";
 	

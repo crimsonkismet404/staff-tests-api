@@ -4,22 +4,35 @@ class TestLoader {
     constructor() {
         const params = new URLSearchParams(window.location.search);
         this.testId = params.get('testId');
+        this.testFlowContainer = document.getElementById('test-flow-container');
+
+        this.testFlowContainer.innerHTML = `
+        <h4 style="text-align: center;">Loading test, please wait...</h4>
+        `;
     }
 
     getTestConfig() {
-        //TODO: Handle these cases gracefully by showing a message to the user:
-        // Test not found (could not exist or expired.)
         // Test not defined
         if(this.testId === null) {
-            console.log("No testId defined, unable to start test");
+            this.testFlowContainer.innerHTML = `
+                <h4 style="text-align: center;">No testId defined in URL, unable to start test</h4>
+            `;
         } else {
-            this.fetchTestById(this.testId).then(data => {
-                const script = document.createElement('script');
-                script.textContent = data.configCode;
-                document.body.appendChild(script);
-                //NOTE: TEST_CONFIG will be defined from data.configCode.
-                const flow_handler = new FlowHandler(data.title, this.testId, TEST_CONFIG);
-                flow_handler.init();
+            this.fetchTestById(this.testId).then( ({ response, data }) => {
+                if(response.ok) {
+                    //Proceed to render and start test
+                    const script = document.createElement('script');
+                    script.textContent = data.configCode;
+                    document.body.appendChild(script);
+                    //NOTE: TEST_CONFIG will be defined from data.configCode and will be available
+                    //when parsed.
+                    const flow_handler = new FlowHandler(data.title, this.testId, TEST_CONFIG);
+                    flow_handler.init();
+                } else {
+                    this.testFlowContainer.innerHTML = `
+                        <h4 style="text-align: center;">Test with ID: ${this.testId} does not exist or has expired.</h4>
+                    `;
+                }
             });
         }
     }
@@ -28,7 +41,7 @@ class TestLoader {
         try {
             const response = await fetch(`${API_URL}/test?testId=${testId}`);
             const data = await response.json();
-            return data;
+            return {response, data};
         } catch (error) {
             throw error;
         }

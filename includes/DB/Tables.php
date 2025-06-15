@@ -14,4 +14,9 @@ class Tables {
 		global $wpdb;
 		return $wpdb->prefix . self::ST_PREFIX . 'tests';
 	}
+
+	public static function getTestPreSubmissionsTablename() {
+		global $wpdb;
+		return $wpdb->prefix . self::ST_PREFIX . 'test_pre_submissions';
+	}
 }

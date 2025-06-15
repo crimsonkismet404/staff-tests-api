@@ -8,6 +8,65 @@ class ClientPortalApp {
         this.views = {};
         this.controllers = {};
         this.root = document.querySelector('#client-portal-root');
+
+        // Initialize the nav bar and content container
+        this.contentContainer = new ContentContainer(this.root, {
+            title: portalData.userDisplayName,
+            subtitle: 'Dashboard',
+            tabs: [
+                {
+                    id: 'new',
+                    label: 'New Test',
+                    title: 'Create new test',
+                    // subtitle: 'Key metrics and system status',
+                    // badge: 'New',
+                    // icon: '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"></path></svg>'
+                },
+                {
+                    id: 'edit',
+                    label: 'Edit Test',
+                    title: 'Edit existing test',
+                },
+                {
+                    id: 'tests',
+                    label: 'Tests',
+                    title: 'All tests',
+                },
+                {
+                    id: 'submissions',
+                    label: 'Submissions',
+                    title: 'Recent test submissions',
+                },
+                {
+                    id: 'settings',
+                    label: 'Settings',
+                    title: 'Settings',
+                },
+            ],
+            defaultTab: 'new'
+        });
+        
+        //TODO: Is doing this params hack alright? Might need to modify the contentContainer.
+        this.contentContainer.onTabClick('new', (tab, contentElement, params) => {
+            this.navigate('new', params);
+        });
+
+        this.contentContainer.onTabClick('edit', (tab, contentElement, params) => {
+            console.log("edit onTabClick callback");
+            this.navigate('edit', params);
+        });
+
+        this.contentContainer.onTabClick('tests', (tab, contentElement, params) => {
+            this.navigate('tests', params);
+        });
+
+        this.contentContainer.onTabClick('submissions', (tab, contentElement, params) => {
+            this.navigate('submissions', params);
+        });
+
+        this.contentContainer.onTabClick('settings', (tab, contentElement, params) => {
+            this.navigate('settings', params);
+        });
         
         // Initialize the toast system
         const toastContainerElement = document.createElement('div');
@@ -19,7 +78,6 @@ class ClientPortalApp {
         if(this.root) {
             addEventListener('DOMContentLoaded', () => {
                 this.createAllViews();
-                //this.showView('main');
                 window.addEventListener('load', () => {
                     this.handleRouteChange();
                 });
@@ -32,338 +90,11 @@ class ClientPortalApp {
         }
     }
 
-    //TODO: Need to make the main menu view, test listing view and test editor view.
-    //From main menu you can create new test(go to editor) or view existing tests(go to test listing)
-    // main menu -> editor(new)
-    // main menu -> tests
-    
-    // tests -> editor(edit)
-    // tests -> (delete)
-    // tests -> view submissions
-
-    // view submissions
-
-    // So far 4 views are needed: main, editor, tests, submissions
-
     handleRouteChange() {
+        console.log("route change");
         const { view, params } = this.parseUrl();
         this.showView(view, params);
-    }
-
-    parseUrl() {
-        const hash = window.location.hash.slice(1);
-        if (!hash) return { view: 'main', params: {} };
-        
-        const [view, queryString] = hash.split('?');
-        const params = {};
-        
-        if (queryString) {
-            new URLSearchParams(queryString).forEach((value, key) => {
-                params[key] = value;
-            });
-        }
-        
-        return { view, params };
-    }
-
-    createView(viewName, html, controller) {
-        const viewElement = document.createElement('div');
-        viewElement.className = 'view';
-        viewElement.id = `${viewName}-view`;
-        viewElement.style.display = 'none';
-        viewElement.innerHTML = html;
-        
-        this.root.appendChild(viewElement);
-        this.views[viewName] = viewElement;
-
-        this.controllers[viewName] = new controller(viewElement);
-        this.controllers[viewName].init();
-    }
-
-    createAllViews() {
-        const app = this; // Used as a reference when working inside view controller code.
-        
-        this.createView('main',
-        `
-        <h2>Welcome, ${portalData.userDisplayName}</h2>
-        <p>This is your client portal.</p>
-        <ul>
-            <li><a href="#editor?new">Create New Test</a></li>
-            <li><a href="#tests">View Existing Test</a></li>
-            <li><a href="#submissions">View Submissions</a></li>
-            <li><a href="#settings">Settings</a></li>
-        </ul>
-        `,
-        function(viewElement) {
-            this.viewElement = viewElement;
-            this.init = function() {
-                
-            };
-            
-            this.show = function(params) {
-                
-            };
-        }
-        );
-
-        this.createView('editor',
-        `
-        <label for="test-title">Test Title</label>
-        <br>
-        <input type="text" name="test-title" id="test-title" style="width: 100%;">
-        <br><br>
-        
-        <div id=test-info hidden>
-            <p id=test-id>Test ID: </p>
-            <a href="">Click to see live!</a>
-        </div>
-
-        <label for="test_js_editor">JavaScript Code</label>
-        <br>
-        <textarea id="test_js_editor" name="test_js"></textarea>
-        <br><br>
-
-        <button id="test-submit-btn" type="submit">Edit Test</button>
-        `,
-        function(viewElement) {
-            this.viewElement = viewElement;
-            this.mode = null;
-            this.init = function() {
-                //Initialize the code editor here instead of sending a script from the server
-                this.codeEditorInstance = wp.codeEditor.initialize("test_js_editor");
-                
-                this.viewElement.querySelector('#test-submit-btn').addEventListener('click', () => {
-                    const title = this.viewElement.querySelector('#test-title').value;
-                    const configCode = this.codeEditorInstance.codemirror.getValue();
-                    const {view, params} = app.parseUrl();
-                    //TODO: This mode thing seems like a hack because we are getting the
-                    //testId from the URL, which should be about right actually but I don't
-                    //know if it's better to create some sort of state = {} object or
-                    //something. JUst think about it again.
-                    if(this.mode === 'new') {
-                        app.fetchTestCreate({title, configCode});
-                    } else if(this.mode === 'edit') {
-                        console.log("clicked button to edit test!");
-                        app.fetchTestUpdate({testId:params['testId'], title, configCode});
-                    }
-                });
-            };
-            
-            this.show = function(params) {
-                // Force a code editor refresh so the styling is not messed up because the 
-                // textarea this depends on is not visible because the view is not visible.
-                this.codeEditorInstance.codemirror.refresh();
-
-                const templateConfig = [
-                    'const TEST_CONFIG = {',
-                    '   "sections":',
-                    '   [',
-                    '       {',
-                    '           "type": "intermission",',
-                    '           "title": "Introduction",',
-                    '           "html": `',
-                    '           <h3>Test Intro, say hi to the user!</h3>',
-                    '           `',
-                    '       },',
-                    '       {',
-                    '           "type": "group",',
-                    '           "title": "This is a group!",',
-                    '           "config": {',
-                    '               "showProgressBar": true,',
-                    '               "showTaskCounter": false,',
-                    '           },',
-                    '           "tasks": [',
-                    '               {',
-                    '                   "title": "How has your day been going?",',
-                    '                   "html": `',
-                    '                   <p>This is html <b>extra</b> stuff babe</p>',
-                    '                   <p>The word extra has style, check out the html</p>',
-                    '                   `,',
-                    '                   "options": ["Ok", "Bad"]',
-                    '               },',
-                    '               {',
-                    '                   "title": "All right, what are we having for breakfast mate?",',
-                    '                   "html": `<span style="font-weight: bold">You can select many!</span>`,',
-                    '                   "config": {"allow_multiple_answers": true},',
-                    '                   "options": ["Sammich", "Cereal", "Leftovers from dinner", "Skip"]',
-                    '               },',
-                    '               {',
-                    '                   "title": "We got open questions, what is on your mind?",',
-                    '                   "options": "text"',
-                    '               }',
-                    '           ]',
-                    '       }',
-                    '   ]',
-                    '};'
-                ].join("\n");
-
-                if ('new' in params) {
-                    this.mode = 'new';
-                    this.viewElement.querySelector('label[for="test-title"]').textContent = "New Test Title";
-                    this.viewElement.querySelector('#test-title').value = "Untitled New Test";
-                    this.viewElement.querySelector('#test-submit-btn').textContent = "Create Test";
-                    this.viewElement.querySelector('#test-id').textContent = `Test ID: `;
-                    this.viewElement.querySelector('#test-info').hidden = true;
-                    this.codeEditorInstance.codemirror.setValue(templateConfig);
-                } else {
-                    if(!('testId' in params)) {
-                        //No testId defined to edit a particular test, head to create a new one.
-                        app.navigate('editor', {new:''}); //NOTE: Putting new like this seems a bit odd.
-                    }
-                    app.fetchTestById(params['testId']).then(data => {
-                        this.mode = 'edit';
-                        this.viewElement.querySelector('label[for="test-title"]').textContent = "Test Title";
-                        this.viewElement.querySelector('#test-title').value = `${data.title}`;
-                        this.viewElement.querySelector('#test-submit-btn').textContent = "Edit Test";
-                        this.viewElement.querySelector('#test-id').textContent = `Test ID: ${params['testId']}`;
-                        this.viewElement.querySelector('#test-info').hidden = false;
-                        this.codeEditorInstance.codemirror.setValue(data['configCode']);
-                    });
-                }
-            };
-        }
-        );
-
-        this.createView('tests',
-        `
-        <div id="tests-container"></div>
-        `,
-        function(viewElement) {
-            this.viewElement = viewElement;
-            this.init = function() {
-                this.testsContainer = this.viewElement.querySelector('#tests-container');
-            }
-
-            this.show = function(params) {
-                this.tableSystem = new Table(this.testsContainer, {
-                    title: "Your Tests",
-                    onEdit: (testId, testData) => {
-                        app.navigate('editor', {testId});
-                    },
-                    onTakeTest: (testId, testData) => {
-                        const newURL = `${window.location.origin}/test/?testId=${testId}`;
-                        window.open(newURL, '_blank');
-                    },
-                    onDelete: (testId, testData) => {
-                        const deleteOk = confirm(`Are you sure you want to delete test "${testData.title}"?`);
-                        //TODO: Use a promise here to actually delete the element from the UI
-                        //if you got the appropiate response from the server rather than 
-                        //deleting if the user confirms the dialog.
-                        if(deleteOk) {
-                            app.fetchTestDelete({testId});
-                        }
-                        return deleteOk;
-                    },
-                });
-                app.fetchAllTests(["title", "test_id", "created_at", "last_modified_at"]).then(data => {
-                    console.log("Logging all test data");
-                    console.log(data);
-                    this.tableSystem.loadData(data);
-                });
-            }
-        }
-        );
-
-        this.createView('submissions',
-        `
-        <h2>Recent Submissions</h2>
-        <div id="submissions-container"></div>
-        `,
-        function(viewElement) {
-            this.viewElement = viewElement;
-            this.init = function() {
-                this.submissionsContainer = this.viewElement.querySelector('#submissions-container');
-                this.container = new ContentContainer(this.submissionsContainer, {
-                    title: 'Datamark, Inc',
-                    subtitle: 'Dashboard',
-                    tabs: [
-                        {
-                            id: 'overview',
-                            label: 'Overview',
-                            title: 'Dashboard Overview',
-                            subtitle: 'Key metrics and system status',
-                            icon: '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z"></path></svg>'
-                        },
-                        {
-                            id: 'analytics',
-                            label: 'Analytics',
-                            title: 'Analytics Dashboard',
-                            subtitle: 'Detailed performance metrics',
-                            badge: 'New',
-                            icon: '<svg fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"></path></svg>'
-                        }
-                    ],
-                    defaultTab: 'overview'
-                });
-
-                // Set up tab click handlers
-                this.container.onTabClick('overview', (tab, contentElement) => {
-                    return `
-                        <div class="content-container__stats">
-                            <div class="content-container__stat-card">
-                                <div class="content-container__stat-number">1,247</div>
-                                <div class="content-container__stat-label">Total Users</div>
-                            </div>
-                        </div>
-                    `;
-                });
-
-                this.container.onTabClick('analytics', (tab, contentElement) => {
-                    // Custom logic here
-                    contentElement.innerHTML = '<h3>Loading analytics...</h3>';
-                    // Simulate async data loading
-                    setTimeout(() => {
-                        contentElement.innerHTML = '<h3>Analytics loaded!</h3>';
-                    }, 1000);
-                });
-                
-            }
-
-            this.show = function() {
-                // TODO: Retrieve tests and listing
-                // this.submissionsContainer.innerHTML = `
-                // <h5>Coming soon!</h5>
-                // <ul>
-                //     <li>Submission 1</li>
-                //     <li>Submission 2</li>
-                //     <li>Submission 3</li>
-                // </ul>
-                // `;
-                this.container.init();
-            }
-        }
-        );
-
-        this.createView('settings',
-        `
-        <h2>Settings</h2>
-        <div id="settings-container"></div>
-        `,
-        function(viewElement) {
-            this.viewElement = viewElement;
-            this.init = function() {
-                this.settingsContainer = this.viewElement.querySelector('#settings-container');
-            }
-
-            this.show = function() {
-                // TODO: Retrieve tests and listing
-                this.settingsContainer.innerHTML = `
-                <h5>Coming soon!</h5>
-                <ul>
-                    <li>Change display name</li>
-                    <li>Submit profile picture</li>
-                    <li>Another setting</li>
-                </ul>
-                `;
-            }
-        }
-        );
-        // NOTE: For dealing with the code editor, you can use 
-        // this.codeEditorInstance.codemirror.getValue() to get the code inside and
-        // this.codeEditorInstance.codemirror.setValue(codeText) to set it
-        // There is also a save() function that basically sets the textarea.value to what it's
-        // actually in the codemirror box. I don't think I will use it, I would rather just
-        // retrieve the code for uploading.
+        this.contentContainer.setActiveTab(view, params, false);
     }
 
     showView(viewName, params) {
@@ -382,6 +113,8 @@ class ClientPortalApp {
     }
 
     navigate(viewName, params = {}) {
+        console.log(`DEBUG called navigate to ${viewName}`);
+        console.log(params);
         // Navigate programmatically
         // ex. navigate('edit', { testId: '123' });
         let hash = `#${viewName}`;
@@ -389,6 +122,45 @@ class ClientPortalApp {
             hash += `?${new URLSearchParams(params).toString()}`;
         }
         window.location.hash = hash;
+    }
+
+    parseUrl() {
+        const hash = window.location.hash.slice(1);
+        if (!hash) return { view: 'new', params: {} };
+        
+        const [view, queryString] = hash.split('?');
+        const params = {};
+        
+        if (queryString) {
+            new URLSearchParams(queryString).forEach((value, key) => {
+                params[key] = value;
+            });
+        }
+        
+        return { view, params };
+    }
+
+    createView(viewName, viewComponentClass) {
+        const viewElement = document.createElement('div');
+        const viewComponentInstance = new viewComponentClass(viewElement);
+        viewElement.className = 'view';
+        viewElement.id = `${viewName}-view`;
+        viewElement.style.display = 'none';
+        viewElement.innerHTML = viewComponentInstance.render();
+        
+        this.contentContainer.body.appendChild(viewElement);
+        this.views[viewName] = viewElement;
+        
+        this.controllers[viewName] = viewComponentInstance;
+        this.controllers[viewName].init();
+    }
+
+    createAllViews() {
+        this.createView('new', NewTestEditorView);
+        this.createView('edit', EditTestEditorView);
+        this.createView('tests', TestsView);
+        this.createView('submissions', SubmissionsView);
+        this.createView('settings', SettingsView);
     }
 
     async fetchTestCreate(toSend) {
@@ -481,7 +253,7 @@ class ClientPortalApp {
         try {
             const response = await fetch(`${API_URL}/test?testId=${testId}`);
             const data = await response.json();
-            return data;
+            return {response, data};
         } catch (error) {
             throw error;
         }
@@ -505,6 +277,292 @@ class ClientPortalApp {
         } catch (error) {
             throw error;
         }
+    }
+}
+
+class NewTestEditorView {
+    static TEMPLATE_CONFIG = [
+    'const TEST_CONFIG = {',
+    '   "sections":',
+    '   [',
+    '       {',
+    '           "type": "intermission",',
+    '           "title": "Introduction",',
+    '           "html": `',
+    '           <h3>Test Intro, say hi to the user!</h3>',
+    '           `',
+    '       },',
+    '       {',
+    '           "type": "group",',
+    '           "title": "This is a group!",',
+    '           "config": {',
+    '               "showProgressBar": true,',
+    '               "showTaskCounter": false,',
+    '           },',
+    '           "tasks": [',
+    '               {',
+    '                   "title": "How has your day been going?",',
+    '                   "html": `',
+    '                   <p>This is html <b>extra</b> stuff babe</p>',
+    '                   <p>The word extra has style, check out the html</p>',
+    '                   `,',
+    '                   "options": ["Ok", "Bad"]',
+    '               },',
+    '               {',
+    '                   "title": "All right, what are we having for breakfast mate?",',
+    '                   "html": `<span style="font-weight: bold">You can select many!</span>`,',
+    '                   "config": {"allow_multiple_answers": true},',
+    '                   "options": ["Sammich", "Cereal", "Leftovers from dinner", "Skip"]',
+    '               },',
+    '               {',
+    '                   "title": "We got open questions, what is on your mind?",',
+    '                   "options": "text"',
+    '               }',
+    '           ]',
+    '       }',
+    '   ]',
+    '};'
+    ].join("\n");
+
+    constructor(viewElement) {
+        this.viewElement = viewElement;
+    }
+
+    render() {
+        return `
+        <label for="test-title">New Test Title</label>
+        <br>
+        <input type="text" name="test-title" id="test-title" style="width: 100%;">
+        <br><br>
+        
+        <label for="new-test-js-editor">JavaScript Code</label>
+        <br>
+        <textarea id="new-test-js-editor" name="test_js"></textarea>
+        <br><br>
+
+        <button id="test-submit-btn" type="submit">Create Test</button>
+        `;
+    }
+
+    // NOTE: For dealing with the code editor, you can use 
+    // this.codeEditorInstance.codemirror.getValue() to get the code inside and
+    // this.codeEditorInstance.codemirror.setValue(codeText) to set it
+    // There is also a save() function that basically sets the textarea.value to what it's
+    // actually in the codemirror box. I don't think I will use it, I would rather just
+    // retrieve the code for uploading.
+
+    init() {
+        // wire up any html element to javascript here
+
+        //Initialize the code editor here instead of sending a script from the server
+        this.codeEditorInstance = wp.codeEditor.initialize("new-test-js-editor");
+        
+        this.viewElement.querySelector('#test-submit-btn').addEventListener('click', () => {
+            const title = this.viewElement.querySelector('#test-title').value;
+            const configCode = this.codeEditorInstance.codemirror.getValue();
+            portalApp.fetchTestCreate({title, configCode});
+        });
+    }
+
+    show(params) {
+        // update the view with new params, usually from query string.
+
+        // Force a code editor refresh so the styling is not messed up because the 
+        // textarea this depends on is not visible because the view is not visible.
+        this.codeEditorInstance.codemirror.refresh();
+
+        this.viewElement.querySelector('#test-title').value = "Untitled New Test";
+        this.viewElement.querySelector('#test-submit-btn').textContent = "Create Test";
+        this.codeEditorInstance.codemirror.setValue(NewTestEditorView.TEMPLATE_CONFIG);
+    }
+}
+
+class EditTestEditorView {
+    constructor(viewElement) {
+        this.viewElement = viewElement;
+    }
+
+    render() {
+        return `
+        <div id="edit-existing-test-container" hidden>
+            <label for="edit-test-title">Test Title</label>
+            <br>
+            <input type="text" name="edit-test-title" id="edit-test-title" style="width: 100%;">
+            <br><br>
+
+            <div id=test-info>
+                <p id=test-id>Test ID: </p>
+                <a id="link-to-test" href="" target="_blank">Click to see live!</a>
+            </div>
+            
+            <label for="edit-test-js-editor">JavaScript Code</label>
+            <br>
+            <textarea id="edit-test-js-editor" name="edit-test-js-editor"></textarea>
+            <br><br>
+
+            <button id="test-submit-btn" type="submit">Edit Test</button>
+        </div>
+
+        <div id="edit-unknown-test-container">
+            <label for="unknown-test-id">Test ID to search</label>
+            <br>
+            <input type="text" name="unknown-test-id" id="unknown-test-id"></input>
+            <br><br>
+
+            <button id="test-search-btn" type="submit">Search</button>
+        </div>
+        `;
+    }
+
+    init() {
+        this.codeEditorInstance = wp.codeEditor.initialize("edit-test-js-editor");
+        this.existingTestContainer = this.viewElement.querySelector('#edit-existing-test-container');
+        this.unknownTestContainer = this.viewElement.querySelector('#edit-unknown-test-container');
+
+        this.viewElement.querySelector('#test-submit-btn').addEventListener('click', () => {
+            const title = this.viewElement.querySelector('#edit-test-title').value;
+            const configCode = this.codeEditorInstance.codemirror.getValue();
+            if(this.testId) {
+                portalApp.fetchTestUpdate({testId:this.testId, title, configCode});
+            } else {
+                portalApp.toastSystem.show('error', 'No test open to upload edit', '', 5000);
+            }
+        });
+
+        this.viewElement.querySelector('#test-search-btn').addEventListener('click', () => {
+            const testId = this.viewElement.querySelector('#unknown-test-id').value;
+            console.log(`DEBUG testID ${testId}`);
+            portalApp.fetchTestById(testId).then( ({ response, data }) => {
+                if(response.ok) {
+                    portalApp.toastSystem.show('success', "Test found!", "Entering edit mode", 5000);
+                    // TODO: Add an Open badge indicating you are editing a test
+                    // BUT IS THAT EVEN NEEDED?
+                    // portalApp.contentContainer.updateTabBadge('edit', 'Open');
+                    portalApp.navigate('edit', {testId});
+                } else {
+                    portalApp.toastSystem.show('error', "Test not found", "Check the ID", 5000);
+                }
+            });
+        });
+    }
+
+    show(params) {
+        this.codeEditorInstance.codemirror.refresh();
+
+        if('testId' in params) {
+            this.existingTestContainer.hidden = false;
+            this.unknownTestContainer.hidden = true;
+
+            this.testId = params['testId'];
+            portalApp.fetchTestById(this.testId).then( ({ response, data }) => {
+                if(response.ok) {
+                    this.viewElement.querySelector('#edit-test-title').value = `${data.title}`;
+                    this.viewElement.querySelector('#test-id').textContent = `Test ID: ${this.testId}`;
+                    this.viewElement.querySelector('#link-to-test').href = `${window.location.origin}/test/?testId=${this.testId}`;
+                    this.codeEditorInstance.codemirror.setValue(data['configCode']);
+                } else {
+                    portalApp.toastSystem.show('error', `TestID ${this.testId} from URL not found`, "Heading to search mode", 5000);
+                    portalApp.navigate('edit', {});
+                }
+            });
+        } else {
+            this.existingTestContainer.hidden = true;
+            this.unknownTestContainer.hidden = false;
+        }
+    }
+}
+
+class TestsView {
+    constructor(viewElement) {
+        this.viewElement = viewElement;
+    }
+
+    render() {
+        return `
+        `;
+    }
+
+    init() {
+
+    }
+
+    show() {
+        this.tableSystem = new Table(this.viewElement, {
+            title: "Your Tests",
+            onEdit: (testId, testData) => {
+                portalApp.navigate('edit', {testId});
+            },
+            onTakeTest: (testId, testData) => {
+                const newURL = `${window.location.origin}/test/?testId=${testId}`;
+                window.open(newURL, '_blank');
+            },
+            onDelete: (testId, testData) => {
+                const deleteOk = confirm(`Are you sure you want to delete test "${testData.title}"?`);
+                //TODO: Use a promise here to actually delete the element from the UI
+                //if you got the appropiate response from the server rather than 
+                //deleting if the user confirms the dialog.
+                if(deleteOk) {
+                    portalApp.fetchTestDelete({testId});
+                }
+                return deleteOk;
+            },
+        });
+
+        portalApp.fetchAllTests(["title", "test_id", "created_at", "last_modified_at"]).then(data => {
+            console.log("Logging all test data");
+            console.log(data);
+            this.tableSystem.loadData(data);
+        });
+    }
+}
+
+class SubmissionsView {
+    constructor(viewElement) {
+        this.viewElement = viewElement;
+    }
+
+    render() {
+        return `
+        <h5>Coming soon!</h5>
+        <ul>
+            <li>Submission 1</li>
+            <li>Submission 2</li>
+            <li>Submission 3</li>
+        </ul>
+        `;
+    }
+
+    init() {
+
+    }
+
+    show() {
+
+    }
+}
+
+class SettingsView {
+    constructor(viewElement) {
+        this.viewElement = viewElement;
+    }
+
+    render() {
+        return `
+        <h5>Coming soon!</h5>
+        <ul>
+            <li>Change display name</li>
+            <li>Submit profile picture</li>
+            <li>Another setting</li>
+        </ul>
+        `;
+    }
+
+    init() {
+
+    }
+
+    show() {
+
     }
 }
 
@@ -757,7 +815,6 @@ class Table {
         style.textContent = `
         .table-component {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background-color: #f8fafc;
             color: #334155;
             margin: 0;
             padding: 0;
@@ -771,7 +828,6 @@ class Table {
         }
 
         .table-component__container {
-            max-width: 1200px;
             margin: 0 auto;
             background: white;
             border-radius: 12px;
@@ -1305,6 +1361,8 @@ class ContentContainer {
         this.addStyles();
         this.render();
         this.bindEvents();
+
+        this.body = this.rootElement.querySelector('#contentBody');
         
         // Set default tab if specified
         if (this.options.defaultTab) {
@@ -1667,12 +1725,14 @@ class ContentContainer {
         tabButtons.forEach(button => {
             button.addEventListener('click', (e) => {
                 const tabId = e.currentTarget.getAttribute('data-tab');
+                // NOTE: This is somewhat the culprit, no params being used
+                console.log(`clicked tabId ${tabId}`);
                 this.setActiveTab(tabId);
             });
         });
     }
     
-    setActiveTab(tabId) {
+    setActiveTab(tabId, params = {}, executeCallback = true) {
         // Remove active class from all tabs
         const tabButtons = this.rootElement.querySelectorAll('.content-container__tab-button');
         tabButtons.forEach(btn => btn.classList.remove('content-container__tab-button--active'));
@@ -1697,17 +1757,19 @@ class ContentContainer {
         
         this.currentTab = tabId;
         
-        // Execute callback if provided
-        const callback = this.tabCallbacks.get(tabId);
-        if (callback) {
-            const result = callback(tab, contentBody);
-            // If callback returns HTML string, set it as content
-            if (typeof result === 'string') {
-                contentBody.innerHTML = result;
+        if(executeCallback) { 
+            // Execute callback if provided
+            const callback = this.tabCallbacks.get(tabId);
+            if (callback) {
+                const result = callback(tab, contentBody, params);
+                // If callback returns HTML string, set it as content
+                // if (typeof result === 'string') {
+                //     contentBody.innerHTML = result;
+                // }
+            } else if (tab.content) {
+                // Use static content if no callback
+                contentBody.innerHTML = tab.content;
             }
-        } else if (tab.content) {
-            // Use static content if no callback
-            contentBody.innerHTML = tab.content;
         }
     }
     
@@ -1755,5 +1817,5 @@ class ContentContainer {
 
 //Making it global for debugging, might bundle it in a package or something.
 // (function(){
-    const portal = new ClientPortalApp();
+    const portalApp = new ClientPortalApp();
 // }());
