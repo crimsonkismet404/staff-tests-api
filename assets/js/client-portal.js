@@ -12,6 +12,7 @@ class ClientPortalApp {
         // Initialize the nav bar and content container
         this.contentContainer = new ContentContainer(this.root, {
             title: portalData.userDisplayName,
+            avatarUrl: portalData.userAvatarUrl,
             subtitle: 'Dashboard',
             tabs: [
                 {
@@ -184,7 +185,7 @@ class ClientPortalApp {
             //TODO: Decouple the toast behaviour so this function is purely for sending a 
             //request to the server. 
             this.toastSystem.show('success', 'Test created!', 'Entering edit mode', 5000);
-            this.navigate('editor', {testId: data.testId});
+            this.navigate('edit', {testId: data.testId});
 
         } catch (error) {
             this.toastSystem.show('error', 'Failed to create test', error, 5000);
@@ -1420,6 +1421,19 @@ class ContentContainer {
         .content-container__header {
             padding: 24px 20px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .content-container__text {
+            flex: 1;
+        }
+
+        .content-container__avatar {
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
         }
 
         .content-container__title {
@@ -1682,8 +1696,11 @@ class ContentContainer {
                 <!-- Sidebar -->
                 <aside class="content-container__sidebar">
                     <div class="content-container__header">
-                        <h1 class="content-container__title">${this.options.title}</h1>
-                        <p class="content-container__subtitle">${this.options.subtitle}</p>
+                        <div class="content-container__text">
+                            <h1 class="content-container__title">${this.options.title}</h1>
+                            <p class="content-container__subtitle">${this.options.subtitle}</p>
+                        </div>
+                        <img class="content-container__avatar" src="${this.options.avatarUrl}" alt="User Avatar">
                     </div>
                     
                     <ul class="content-container__tabs">

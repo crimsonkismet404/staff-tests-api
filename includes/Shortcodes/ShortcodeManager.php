@@ -76,6 +76,7 @@ class ShortcodeManager {
 		$user = wp_get_current_user();
 		$portalData = array(
 			'userDisplayName' => $user->display_name,
+			'userAvatarUrl' => get_avatar_url($user->id),
 			'nonce' => wp_create_nonce('wp_rest'),
 		);
 

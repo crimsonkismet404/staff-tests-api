@@ -85,7 +85,6 @@ class TestSubmission {
 	}
 	
 	private static function sendConfirmationEmail($applicantName, $applicantEmail, $submissionId, $testTitle) {
-		// TODO: Add the test title in the msg
 		$msg = "Hi $applicantName,
 	
 Thank you for submitting your test. We've received it successfully.

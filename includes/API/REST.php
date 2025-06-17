@@ -5,6 +5,7 @@ namespace StaffTests\API;
 use StaffTests\Models\Test;
 use StaffTests\Models\TestSubmission;
 use StaffTests\Models\TestPreSubmission;
+use StaffTests\Models\Avatar;
 
 class REST {
 	public static function register() {
@@ -139,9 +140,17 @@ class REST {
 			)
 		));
 
-		register_rest_route('stafftests/v1', '/test-pre-submission', array(
-			'methods' => 'POST',
-			'callback' => fn($request) => TestPreSubmission::createTestPreSubmission($request),
+		register_rest_route('stafftests/v1', '/private-avatar', array(
+			'methods' => 'GET',
+			'callback' => fn($request) => Avatar::privateGetClientAvatar($request),
+			'permission_callback' => 'is_user_logged_in',
+			// No args needed, it is assumed the user is logged in and all that is needed
+			// is the user_id, which can be obtained from the session.
+		));
+
+		register_rest_route('stafftests/v1', '/public-avatar', array(
+			'methods' => 'GET',
+			'callback' => fn($request) => Avatar::publicGetClientAvatar($request),
 			'permission_callback' => '__return_true', // public endpoint
 			'args' => array(
 				'testId' => array(
@@ -150,21 +159,7 @@ class REST {
 					'validate_callback' => function($param) {
 						return is_string($param) and !empty($param);
 					}
-				),
-				'applicantName' => array(
-					'required' => true,
-					'sanitize_callback' => 'sanitize_text_field',
-					'validate_callback' => function($param) {
-						return is_string($param) and !empty($param);
-					}
-				),
-				'applicantEmail' => array(
-					'required' => true,
-					'sanitize_callback' => 'sanitize_email',
-					'validate_callback' => function($param) {
-						return is_string($param) and !empty($param);
-					}
-				), //ip_address and country part of the schema, but set in the callback.
+				)
 			)
 		));
 	}

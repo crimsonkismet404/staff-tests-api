@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Staff Tests API
- * Description: REST API for submitting test results
+ * Description: REST API for the Staff Tests platform.
  * Version: 1.0.0
  * Author: Staff Tests Inc.
  */
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 
 define('STAFFTESTS_HOME', plugin_dir_url(__FILE__));
 
-// This code is neccesary for autoloading your project structure.
+// This code is neccesary for autoloading the project structure.
 spl_autoload_register(function ($class) {
     // Only load classes from our plugin's namespace
     $prefix = 'StaffTests\\';
