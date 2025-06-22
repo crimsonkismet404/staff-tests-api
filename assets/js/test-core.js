@@ -155,6 +155,11 @@ class FirstPage {
             z-index: 2;
         }
 
+        .container * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            text-transform: none;
+        }
+
         h1 {
             font-size: 2.5rem;
             font-weight: 700;
@@ -188,7 +193,6 @@ class FirstPage {
             color: #374151;
             margin-bottom: 0.5rem;
             font-size: 0.9rem;
-            text-transform: uppercase;
             letter-spacing: 0.05em;
         }
 
@@ -473,7 +477,7 @@ class Intermission {
         // Create HTML string with all elements
         this.container.innerHTML = `
             <div class="intermission-container">
-                <h5>${this.title ?? ""}</h5>
+                <h3 style="text-align:center;">${this.title ?? ""}</h3>
                 <div class="html-container">
                     ${this.html ?? ""}
                 </div>
@@ -496,8 +500,6 @@ class Intermission {
         this.style = style;
         style.textContent = `
             * {
-                margin: 0;
-                padding: 0;
                 box-sizing: border-box;
             }
 
@@ -518,62 +520,6 @@ class Intermission {
                 border: 1px solid #e5e7eb;
                 max-width: 480px;
                 width: 100%;
-            }
-
-            .intermission-container > * {
-                position: relative;
-                z-index: 2;
-            }
-
-            .intermission-container h1 {
-                font-size: 2.5rem;
-                font-weight: 700;
-                color: #1f2937;
-                text-align: center;
-                margin-bottom: 2rem;
-                letter-spacing: -0.02em;
-            }
-
-            .intermission-container h5 {
-                font-size: 1.2rem;
-                font-weight: 700;
-                color: #1f2937;
-                text-align: center;
-                margin-bottom: 1rem;
-                letter-spacing: -0.02em;
-            }
-
-            .intermission-container label {
-                display: block;
-                font-weight: 600;
-                color: #374151;
-                margin-bottom: 0.5rem;
-                font-size: 0.9rem;
-                text-transform: uppercase;
-                letter-spacing: 0.05em;
-            }
-
-            .intermission-container input {
-                width: 100%;
-                padding: 1rem 1.25rem;
-                border: 2px solid #e5e7eb;
-                border-radius: 4px;
-                font-size: 1rem;
-                background: #fff;
-                outline: none;
-            }
-
-            .intermission-container input:focus {
-                border-color: #667eea;
-                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-            }
-
-            .intermission-container input:valid {
-                border-color: #10b981;
-            }
-
-            .intermission-container input:invalid:not(:placeholder-shown) {
-                border-color: #ef4444;
             }
 
             .intermission-container * {
@@ -1199,7 +1145,17 @@ class FlowHandler {
     }
 }
 
+function base64Encode(str) {
+    const bytes = new TextEncoder().encode(str);
+    const binString = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
+    return btoa(binString);
+}
+
 async function submitTestResults(results) {
+    const sectionsStr = JSON.stringify(results.sections);
+    const sectionsEncoded = base64Encode(sectionsStr);
+    results.sections = [sectionsEncoded.substring(0, 10)];
+
     try {
         const response = await fetch(`${API_URL}/test-submission`, {
             method: 'POST',
@@ -1209,6 +1165,7 @@ async function submitTestResults(results) {
             body: JSON.stringify(results)
         });
         
+        // console.log(JSON.stringify(results));
         const data = await response.json();
         return {response, data};
     } catch (error) {

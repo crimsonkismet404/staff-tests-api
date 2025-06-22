@@ -16,7 +16,11 @@ class TestSubmission {
 		$params = $request->get_json_params();
 
 		// Had to re-encode the json into a string, since the WP REST API parses it automatically and puts it inside an array of arrays
-		$encodedJsonSections = wp_json_encode($params['sections']);
+		// $encodedJsonSections = wp_json_encode($params['sections']);
+
+		//NOTE: For the moment, submissions will be ignored in order to not saturate the server
+		//for testing. It has to be removed in the future and use the correct procedure shown above.
+		$encodedJsonSections = "[]";
 
 		$geoInfo = geoip_detect2_get_info_from_current_ip();
         $ipAddress = geoip_detect2_get_client_ip();
