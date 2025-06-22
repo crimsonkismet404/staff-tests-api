@@ -28,11 +28,16 @@ class FirstPage {
             throw new Error(`Container with id ${containerId} not found`);
         }
 
+        let imgElementStr = "";
+        if(this.avatarUrl) {
+            imgElementStr = `<img src=${this.avatarUrl} class="company-avatar">`;
+        }
+
         // Create HTML string with all elements
         this.container.innerHTML = `
         <div class="container">
             <h1>Welcome!</h1>
-            <img src=${this.avatarUrl} class="company-avatar">
+            ${imgElementStr}
             <h5>${this.title}</h5>
             <h5>Test by: ${this.companyName}</h5>
             

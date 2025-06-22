@@ -19,7 +19,7 @@ class TestLoader {
             `;
         } else {
             this.fetchTestData(this.testId).then( ({ test, avatar }) => {
-                if(test.response.ok && avatar.response.ok) {
+                if(test.response.ok) {
                     //Proceed to render and start test
                     const script = document.createElement('script');
                     script.textContent = test.data.configCode;
@@ -30,17 +30,9 @@ class TestLoader {
                                         test.data.companyName, avatar.data.avatarUrl, TEST_CONFIG);
                     flow_handler.init();
                 } else {
-                    if(!test.response.ok) {
-                        this.testFlowContainer.innerHTML = `
-                            <h4 style="text-align: center;">Test with ID: ${this.testId} does not exist or has expired.</h4>
-                        `;
-                    } else if(!avatar.response.ok) {
-                        // TODO: Should you go hardcore on an image if not found? You might just
-                        // continue the damn test.
-                        this.testFlowContainer.innerHTML = `
-                            <h4 style="text-align: center;">Unable to obtain company avatar</h4>
-                        `;
-                    }
+                    this.testFlowContainer.innerHTML = `
+                    <h4 style="text-align: center;">Test with ID: ${this.testId} does not exist or has expired.</h4>
+                    `;
                 }
             });
         }
