@@ -41,7 +41,7 @@ class FirstPage {
             <h5>${this.title}</h5>
             <h5>Test by: ${this.companyName}</h5>
             
-            <form id="modernForm">
+            <form id="firstPageForm">
                 <div class="form-group">
                     <label for="applicant-name">Your Name</label>
                     <input type="text" id="applicant-name" placeholder="Enter your full name" required />
@@ -62,7 +62,7 @@ class FirstPage {
         `;
 
         const self = this;
-        document.getElementById('modernForm').addEventListener('submit', function(e) {
+        document.getElementById('firstPageForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
             const submitButton = document.querySelector(".submit-btn");
@@ -1109,6 +1109,9 @@ class FlowHandler {
         this.config = config;
         this.tests = parseTestConfig(this.config);
 
+        // For DEBUG
+        console.log(`Total questions ${questionCounter(this.tests)}`);
+
         // Put this FirstPage at the beginning.
         const firstPage = new FirstPage(this.testTitle, companyName, companyAvatarUrl, this.testId);
         this.tests.unshift(firstPage);
@@ -1344,6 +1347,21 @@ function detectAdblock() {
     });
 }
 
+function questionCounter(tests) {
+    let questionCounter = 0;
+    tests.forEach(test => {
+        if(test instanceof Question) {
+            questionCounter += 1;
+        } else if(test instanceof TaskGroup) {
+            test.tasks.forEach(task => {
+                if(task instanceof Question) {
+                    questionCounter += 1;
+                }
+            });
+        }
+    });
+    return questionCounter
+}
 
 function parseTestConfig(config) {
     const tests = []
