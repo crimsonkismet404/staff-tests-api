@@ -666,7 +666,6 @@ class TaskGroup {
 
         // Create progress bar container if enabled
         if (this.config.showProgressBar) {
-            console.log("Creating progress bar")
             const progressContainer = document.createElement("div");
             progressContainer.className = "progress-container";
             progressContainer.innerHTML = `
@@ -782,12 +781,11 @@ class TaskGroup {
 
     taskCompleted() {
         // Notify FlowHandler to continue 
-        console.log("Notifying FlowHandler");
         this.handler.notifyTaskCompletion(this);
     }
 
     notifyTaskCompletion(task) {
-        console.log(`Sub Task ${task.title} completed!`);
+        // console.log(`Sub Task ${task.title} completed!`);
         // Remove the task's style element from document head
         if (task.style) {
             document.head.removeChild(task.style);
@@ -796,7 +794,7 @@ class TaskGroup {
         taskSpecificContainer.innerHTML = '';
         this.currentTaskIndex++;
         if (this.currentTaskIndex >= this.tasks.length) {
-            console.log("All sub tasks are done!");
+            // console.log("All sub tasks are done!");
             this.taskCompleted();
         } else {
             this.renderTask(this.currentTaskIndex);
@@ -1132,14 +1130,14 @@ class FlowHandler {
     }
 
     notifyTaskCompletion(test) {
-        console.log(`Test "${test.name || test.title}" completed!`);
+        // console.log(`Test "${test.name || test.title}" completed!`);
         // Remove the test's style element from document head
         if (test.style) {
             document.head.removeChild(test.style);
         }
         this.currentTest++;
         if (this.currentTest >= this.tests.length) {
-            console.log("All tests are done!");
+            // console.log("All tests are done!");
             this.endOfTests();
         } else {
             this.renderTest(this.currentTest);
@@ -1165,7 +1163,7 @@ class FlowHandler {
 
     endOfTests() {
         this.results = this.packageResultsForTestSubmission();
-        console.log(JSON.stringify(this.results));
+        // console.log(JSON.stringify(this.results));
 
         const lastPage = new LastPage(this.results);
         lastPage.render(this.flowContainer.id);
