@@ -43,10 +43,8 @@ class Install {
 			`country` VARCHAR(255) NOT NULL,
 			INDEX(`test_id`),
 			INDEX(`applicant_email`)
-		);
+		) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 		";
-		
-		error_log("Creating table with name $tableName");
 
 		dbDelta($sql);
 	}
@@ -63,7 +61,7 @@ class Install {
 			`config_code` LONGTEXT,
 			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			`last_modified_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-		);
+		) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 		";
 	
     	dbDelta($sql);
@@ -83,7 +81,7 @@ class Install {
 			`created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			INDEX(`test_id`),
 			INDEX(`applicant_email`)
-		);
+		) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 		";
 	
     	dbDelta($sql);

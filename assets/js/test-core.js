@@ -8,14 +8,451 @@ const API_URL = "/wp-json/stafftests/v1";
 // Intermissions will be the only exception to having a getResult, since it's just for presentation. 
 // Getting results from it should be skipped by the flow handler when building the final json.
 
+class FirstPage {
+    constructor(title, companyName, avatarUrl, testId) {
+        // For now I don't see a need for a config object, this component will basically be 
+        // a starting form and a checker for ads.
+
+        this.title = title;
+        this.companyName = companyName;
+        this.avatarUrl = avatarUrl;
+        this.testId = testId;
+        
+        this.handler = undefined
+        this.style = undefined
+    }
+
+    render(containerId) {
+        this.container = document.getElementById(containerId);
+        if (!this.container) {
+            throw new Error(`Container with id ${containerId} not found`);
+        }
+
+        // Create HTML string with all elements
+        this.container.innerHTML = `
+        <div class="container">
+            <h1>Welcome!</h1>
+            <img src=${this.avatarUrl} class="company-avatar">
+            <h5>${this.title}</h5>
+            <h5>Test by: ${this.companyName}</h5>
+            
+            <form id="modernForm">
+                <div class="form-group">
+                    <label for="applicant-name">Your Name</label>
+                    <input type="text" id="applicant-name" placeholder="Enter your full name" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="applicant-email">Email Address</label>
+                    <input type="email" id="applicant-email" placeholder="your.email@example.com" required />
+                </div>
+
+                <p style="margin-bottom:20px">Note: Ad blocker must be disabled to take the test.</p>
+
+                <button type="submit" class="submit-btn">Start Test</button>
+            </form>
+
+            <div class="success-message" id="userMessage"></div>
+        </div>
+        `;
+
+        const self = this;
+        document.getElementById('modernForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const submitButton = document.querySelector(".submit-btn");
+            submitButton.disabled = true;
+            
+            const userMessage = document.getElementById('userMessage');
+            userMessage.innerText = "Starting test, one moment...";
+            userMessage.classList.add('show');
+            userMessage.classList.replace('error-message', 'success-message');
+            
+            // Submit TestPreSubmission 
+            self.applicantName = document.getElementById('applicant-name').value;
+            self.applicantEmail = document.getElementById('applicant-email').value;
+            const toSend = {
+                testId: self.testId,
+                applicantName: self.applicantName,
+                applicantEmail: self.applicantEmail,
+            }
+            fetchTestPreSubmissionCreate(toSend).then( ({ response, data }) => {
+                if(response.ok) {
+                    detectAdblock().then(isBlocked => {
+                        // Do something based on detection result
+                        if(isBlocked) {
+                            self.handler.abortTestAdblockDetected();
+                        } else {
+                            self.taskCompleted();
+                        }
+                    });                    
+                }
+            }).catch(error => {
+                userMessage.classList.replace('success-message', 'error-message');
+                userMessage.innerText = "Connection error. Please check your network and try again.";
+                submitButton.disabled = false;
+            });
+        });
+
+        // Add styles
+        this.addStyles();
+    }
+
+    addStyles() {
+        const style = document.createElement("style");
+        this.style = style;
+        style.textContent = `
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .company-avatar {
+            display: block;
+            margin: 0 auto;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 4px;
+            padding: 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 3s infinite;
+            z-index: 1;
+        }
+
+        .container > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            text-align: center;
+            margin-bottom: 2rem;
+            letter-spacing: -0.02em;
+        }
+
+        h5 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1f2937;
+            text-align: center;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 1rem;
+            background: #fff;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input:valid {
+            border-color: #10b981;
+        }
+
+        input:invalid:not(:placeholder-shown) {
+            border-color: #ef4444;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        }
+
+        .success-message {
+            background: #10b981;
+            color: white;
+            padding: 1rem;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 1rem;
+            opacity: 0;
+        }
+
+        .error-message {
+            background:rgb(207, 25, 25);
+            color: white;
+            padding: 1rem;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 1rem;
+            opacity: 0;
+        }
+
+        .success-message.show {
+            opacity: 1;
+        }
+
+        .error-message.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        `;
+        document.head.appendChild(style);
+    }
+
+    getResult() {
+        throw new Error("Should not getResult from a FirstPage");
+    }
+
+    taskCompleted() {
+        this.handler.notifyTaskCompletion(this);
+    }
+}
+
+class LastPage {
+    constructor(results) {
+        this.results = results;
+
+        this.style = undefined;
+    }
+
+    render(containerId) {
+        this.container = document.getElementById(containerId);
+        if (!this.container) {
+            throw new Error(`Container with id ${containerId} not found`);
+        }
+        this.container.innerHTML = `
+            <div class="container">
+                <p>Uploading your answers, please wait...</p>
+                <div class="spinner"></div>
+            </div>
+        `;
+        
+        if(this.style === undefined) {
+            this.addStyles();
+        }
+
+        submitTestResults(this.results).then( ({response, data}) => {
+            this.container.innerHTML = `
+            <div class="container">
+                <h1>Test completed!</h1>
+                <div class="big-checkmark"></div>
+                <p style="margin-bottom:10px;">Your submission ID is: ${data.submissionId}</p>
+                <p>You'll also receive an email with details confirming your test submission.</p>
+            </div>
+            `;
+        }).catch(error => {
+            this.container.innerHTML = `
+            <div class="container"">
+                <b>Connection error - please try again</b>
+                <p style="margin-bottom:20px;">
+                    Your answers couldn't be uploaded. Check your internet connection and
+                    click "Try Again" to resubmit.
+                </p>
+                <button class="retry-btn">Try Again</button>
+            </div>
+            `;
+
+            const retryButton = document.querySelector('.retry-btn');
+            retryButton.addEventListener('click', () => {
+                this.render(containerId);
+            });
+        });
+    }
+
+    addStyles() {
+        const style = document.createElement("style");
+        this.style = style;
+        style.textContent = `
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .retry-btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .retry-btn:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        }
+
+        .big-checkmark {
+            width: 120px;
+            height: 120px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+            margin: 0 auto;
+            margin-bottom: 40px;
+        }
+
+        .big-checkmark::after {
+            content: '';
+            position: absolute;
+            left: 42px;
+            top: 24px;
+            width: 24px;
+            height: 48px;
+            border: solid white;
+            border-width: 0 6px 6px 0;
+            transform: rotate(45deg);
+        }
+        
+        .spinner {
+            margin: 0 auto;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .container {
+            background: white;
+            border-radius: 4px;
+            padding: 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1f2937;
+            text-align: center;
+            margin-bottom: 2rem;
+            letter-spacing: -0.02em;
+        }
+
+        h5 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #1f2937;
+            text-align: center;
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        `;
+        document.head.appendChild(style);
+    }
+}
+
 class Intermission {
     constructor(title, html, config = {}) {
         this.title = title
         this.html = html
         this.config = {
             buttonColor: config.buttonColor ?? '#4CAF50',
-            maxWidth: config.maxWidth ?? '800px',
-            fontFamily: config.fontFamily ?? 'Arial, sans-serif'
+            nextButtonText: config.nextButtonText ?? 'Next',
         };
         
         this.handler = undefined
@@ -31,12 +468,12 @@ class Intermission {
         // Create HTML string with all elements
         this.container.innerHTML = `
             <div class="intermission-container">
-                <h1>${this.title ?? ""}</h1>
+                <h5>${this.title ?? ""}</h5>
                 <div class="html-container">
                     ${this.html ?? ""}
                 </div>
                 <div class="nav-container">
-                    <button class="next-button">Next</button>
+                    <button class="next-button">${this.config.nextButtonText}</button>
                 </div>
             </div>
         `;
@@ -53,11 +490,85 @@ class Intermission {
         const style = document.createElement("style");
         this.style = style;
         style.textContent = `
-            .intermission-container {
-                font-family: ${this.config.fontFamily};
-                max-width: ${this.config.maxWidth};
-                margin: 0 auto;
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 padding: 20px;
+            }
+
+            .intermission-container {
+                background: white;
+                border-radius: 4px;
+                padding: 40px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                border: 1px solid #e5e7eb;
+                max-width: 480px;
+                width: 100%;
+            }
+
+            .intermission-container > * {
+                position: relative;
+                z-index: 2;
+            }
+
+            .intermission-container h1 {
+                font-size: 2.5rem;
+                font-weight: 700;
+                color: #1f2937;
+                text-align: center;
+                margin-bottom: 2rem;
+                letter-spacing: -0.02em;
+            }
+
+            .intermission-container h5 {
+                font-size: 1.2rem;
+                font-weight: 700;
+                color: #1f2937;
+                text-align: center;
+                margin-bottom: 1rem;
+                letter-spacing: -0.02em;
+            }
+
+            .intermission-container label {
+                display: block;
+                font-weight: 600;
+                color: #374151;
+                margin-bottom: 0.5rem;
+                font-size: 0.9rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+
+            .intermission-container input {
+                width: 100%;
+                padding: 1rem 1.25rem;
+                border: 2px solid #e5e7eb;
+                border-radius: 4px;
+                font-size: 1rem;
+                background: #fff;
+                outline: none;
+            }
+
+            .intermission-container input:focus {
+                border-color: #667eea;
+                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            }
+
+            .intermission-container input:valid {
+                border-color: #10b981;
+            }
+
+            .intermission-container input:invalid:not(:placeholder-shown) {
+                border-color: #ef4444;
             }
 
             .intermission-container * {
@@ -115,9 +626,6 @@ class TaskGroup {
         this.config = {
             showProgressBar: config.showProgressBar ?? true,
             showTaskCounter: config.showTaskCounter ?? true,
-            progressBarColor: config.progressBarColor ?? '#4CAF50',
-            fontFamily: config.fontFamily ?? 'Arial, sans-serif',
-            maxWidth: config.maxWidth ?? '800px',
         };
         
         for (let task of this.tasks) {
@@ -183,11 +691,52 @@ class TaskGroup {
         const style = document.createElement("style");
         this.style = style;
         style.textContent = `
-            #task-group-container {
-                font-family: ${this.config.fontFamily};
-                max-width: ${this.config.maxWidth};
-                margin: 0 auto;
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 padding: 20px;
+            }
+
+            #task-group-container {
+                background: white;
+                border-radius: 4px;
+                padding: 40px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                border: 1px solid #e5e7eb;
+                max-width: 480px;
+                width: 100%;
+            }
+
+            #task-group-container > * {
+                position: relative;
+                z-index: 2;
+            }
+
+            #task-group-container h1 {
+                font-size: 2.5rem;
+                font-weight: 700;
+                color: #1f2937;
+                text-align: center;
+                margin-bottom: 2rem;
+                letter-spacing: -0.02em;
+            }
+
+            #task-group-container h5 {
+                font-size: 1.2rem;
+                font-weight: 700;
+                color: #1f2937;
+                text-align: center;
+                margin-bottom: 1rem;
+                letter-spacing: -0.02em;
             }
 
             .progress-container {
@@ -204,7 +753,7 @@ class TaskGroup {
             
             .progress-fill {
                 height: 100%;
-                background-color: ${this.config.progressBarColor};
+                background-color: #4CAF50;
                 width: 0%;
                 transition: width 0.3s;
             }
@@ -549,25 +1098,17 @@ class Question {
 }
 
 class FlowHandler {
-    constructor(testTitle, testId, config) {
+    constructor(testTitle, testId, companyName, companyAvatarUrl, config) {
         this.testTitle = testTitle;
         this.testId = testId;
-        this.config = config
+        this.companyName = companyName;
+        this.companyAvatarUrl = companyAvatarUrl;
+        this.config = config;
         this.tests = parseTestConfig(this.config);
 
-        // Create first special intermission for name and email.
-        const firstInterHTML = `
-            <label for="name">Enter your name</label>
-            <input type="text" id="applicant-name" size="30" required />
-            <br><br>
-
-            <label for="email">Enter your email</label>
-            <input type="email" id="applicant-email" pattern=".+@example\.com" size="30" required />
-        `;
-        const firstInter = new Intermission(this.testTitle, firstInterHTML);
-
-        // Put this intermission at the beginning.
-        this.tests.unshift(firstInter);
+        // Put this FirstPage at the beginning.
+        const firstPage = new FirstPage(this.testTitle, companyName, companyAvatarUrl, this.testId);
+        this.tests.unshift(firstPage);
         
         // NOTE: Expecting the document where the javascript will be inserted to have the div
         // already created.
@@ -600,38 +1141,42 @@ class FlowHandler {
         }
     }
 
+    abortTestAdblockDetected() {
+        this.flowContainer.innerHTML = `
+        <p>
+        Please disable your ad blocker to continue. 
+        Ads help support the free version of this test.
+        </p> 
+        
+        <p>Once disabled, reload the page to begin.</p>`;
+    }
+
     renderTest(index) {
         const flowContainer = document.getElementById('test-flow-container');
-        // Handle special case of getting info from the first intermission.
-        if (index === 1) {
-            this.applicantName = document.getElementById("applicant-name").value;
-            this.applicantEmail = document.getElementById("applicant-email").value;
-            const toSend = {
-                "testId": this.testId,
-                "applicantName": this.applicantName,
-                "applicantEmail": this.applicantEmail,
-            }
-            this.fetchTestPreSubmissionCreate(toSend).then( ({ response, data }) => {
-                if(response.ok) {
-                    console.log(`server response: ${data.message}`);
-                }
-            });
-        }
         // Clear any previous test render before rendering the next.
         flowContainer.innerHTML = '';
         this.tests[index].render(flowContainer.id);
     }
 
     endOfTests() {
-        this.flowContainer.innerHTML = '<h1>All tests are done!</h1>';
+        this.results = this.packageResultsForTestSubmission();
+        console.log(JSON.stringify(this.results));
+
+        const lastPage = new LastPage(this.results);
+        lastPage.render(this.flowContainer.id);
+
+    }
+
+    packageResultsForTestSubmission() {
+        const firstPage = this.tests[0];
         const results = {
             "testId": this.testId,
-            "applicantName": this.applicantName,
-            "applicantEmail": this.applicantEmail,
+            "applicantName": firstPage.applicantName,
+            "applicantEmail": firstPage.applicantEmail,
             "sections": []
         };
         this.tests.forEach((test) => {
-            if (!(test instanceof Intermission)) {
+            if (!(test instanceof Intermission) && !(test instanceof FirstPage)) {
                 const r = test.getResult();
                 let resultStr = "result";
                 if (test instanceof TaskGroup) {
@@ -643,48 +1188,159 @@ class FlowHandler {
                 });
             }
         });
-        this.results = results;
-        console.log(JSON.stringify(results));
-        
-        async function submitTestResults() {
-            try {
-                const response = await fetch(`${API_URL}/test-submission`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(results)
-                });
-                
-                const data = await response.json();
-                console.log(data);
-            } catch (error) {
-                console.error('Submission error:', error);
-                throw error;
-            }
-        }
 
-        submitTestResults();
-
-    }
-
-    async fetchTestPreSubmissionCreate(toSend) {
-        try {
-            const response = await fetch(`${API_URL}/test-pre-submission`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(toSend)
-            });
-            
-            const data = await response.json();
-            return {response, data};
-        } catch (error) {
-            throw error;
-        }
+        return results;
     }
 }
+
+async function submitTestResults(results) {
+    try {
+        const response = await fetch(`${API_URL}/test-submission`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(results)
+        });
+        
+        const data = await response.json();
+        return {response, data};
+    } catch (error) {
+        throw error;
+    }
+}
+
+async function fetchTestPreSubmissionCreate(toSend) {
+    // toSend requires testId, applicantName and applicantEmail
+    try {
+        const response = await fetch(`${API_URL}/test-pre-submission`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(toSend)
+        });
+        
+        const data = await response.json();
+        return {response, data};
+    } catch (error) {
+        throw error;
+    }
+}
+
+/**
+ * Detects ad blockers by testing multiple common ad network resources
+ * @returns {Promise<boolean>} Promise resolving to true if ad blocker detected, false otherwise
+ */
+function detectAdblock() {
+    return new Promise((resolve) => {
+        // Track testing methods
+        const testResults = [];
+        let testsCompleted = 0;
+        const totalTests = 3;
+        
+        function checkCompletion() {
+            testsCompleted++;
+            if (testsCompleted === totalTests) {
+                let adBlockerDetected = false;
+                testResults.forEach(test => {
+                    if(test.result) {
+                        adBlockerDetected = true;
+                        // console.log(`Test ${test.name} was blocked. Adblock detected`);
+                    }
+                });
+                resolve(adBlockerDetected);
+            }
+        }
+        
+        // Method 1: Google Ads Script Load Test
+        function testGoogleAdsScript() {
+            const test = {name: "GoogleAdsScript", result:false};
+            
+            const script = document.createElement('script');
+            script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+            script.async = true;
+            
+            script.onload = () => {
+                // Google Ads script: ALLOWED
+                test.result = false;
+                testResults.push(false);
+                checkCompletion();
+            };
+            
+            script.onerror = () => {
+                // Google Ads script: BLOCKED
+                test.result = true;
+                testResults.push(test);
+                checkCompletion();
+            };
+            
+            document.head.appendChild(script);
+        }
+        
+        // Method 2: DoubleClick Resource Test
+        function testDoubleClick() {
+            const test = {name: "DoubleClick Resource", result:false};
+            
+            const img = new Image();
+            img.src = 'https://doubleclick.net/favicon.ico?r=' + Math.random();
+            
+            img.onload = () => {
+                // DoubleClick resource: ALLOWED
+                test.result = false
+                testResults.push(test);
+                checkCompletion();
+            };
+            
+            img.onerror = () => {
+                // DoubleClick resource: BLOCKED
+                test.result = true;
+                testResults.push(test);
+                checkCompletion();
+            };
+        }
+        
+        // Method 3: Ad Element Classes Test
+        function testAdElements() {
+            const test = {name: "Ad element classes", result:false};
+            
+            // Create test elements with various ad-related classes
+            const adElement = document.createElement('div');
+            adElement.className = 'ad ad-banner adsbox pub_300x250 adsbygoogle';
+            adElement.innerHTML = '&nbsp;';
+            adElement.style.position = 'absolute';
+            adElement.style.left = '-999px';
+            adElement.style.height = '1px';
+            adElement.style.width = '1px';
+            document.body.appendChild(adElement);
+            
+            // Check if ad element is hidden
+            setTimeout(() => {
+                const style = window.getComputedStyle(adElement);
+                const isBlocked = style.display === 'none' || 
+                                 adElement.offsetHeight === 0 || 
+                                 adElement.offsetParent === null ||
+                                 !document.body.contains(adElement);
+                
+                test.result = isBlocked;
+                testResults.push(test);
+                
+                // Clean up
+                if (document.body.contains(adElement)) {
+                    document.body.removeChild(adElement);
+                }
+                
+                checkCompletion();
+            }, 100);
+        }
+        
+        // Run all tests
+        testGoogleAdsScript();
+        testDoubleClick();
+        testAdElements();
+    });
+}
+
 
 function parseTestConfig(config) {
     const tests = []

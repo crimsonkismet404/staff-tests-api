@@ -73,11 +73,13 @@ class Test {
 		);
 
 		if ($row) {
+			$user = get_userdata($row->client_id);
 			// Access data: $row->column_name
 			return new WP_REST_Response(array(
 				'message' => "Got the request for test with testId: $testId",
-				'title' => $row->title,
-				'configCode' => $row->config_code,
+				'title'       => $row->title,
+				'configCode'  => $row->config_code,
+				'companyName' => $user->display_name,
 			), WP_Http::OK);
 		} else {
 			return new WP_REST_Response(array(
