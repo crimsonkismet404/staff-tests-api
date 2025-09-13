@@ -17,6 +17,11 @@ class FirstPage {
         this.companyName = companyName;
         this.avatarUrl = avatarUrl;
         this.testId = testId;
+
+        this.adsStrictMode = TEST_CONFIG?.ads?.strict
+        // NOTE: This is just to test the disable adblock warning and possibly continue to check
+        //during the test and fail in case adblock was ever enabled.
+        // this.adsStrictMode = false
         
         this.handler = undefined
         this.style = undefined
@@ -52,7 +57,7 @@ class FirstPage {
                     <input type="email" id="applicant-email" placeholder="your.email@example.com" required />
                 </div>
 
-                <p style="margin-bottom:20px">Note: Ad blocker must be disabled to take the test.</p>
+                <p hidden id="adblock-warning" style="margin-bottom:20px">Note: Ad blocker must be disabled to take the test.</p>
 
                 <button type="submit" class="submit-btn">Start Test</button>
             </form>
@@ -60,6 +65,10 @@ class FirstPage {
             <div class="success-message" id="userMessage"></div>
         </div>
         `;
+
+        if(this.adsStrictMode) {
+            document.getElementById("adblock-warning").hidden = false
+        }
 
         const self = this;
         document.getElementById('firstPageForm').addEventListener('submit', function(e) {
@@ -83,14 +92,20 @@ class FirstPage {
             }
             fetchTestPreSubmissionCreate(toSend).then( ({ response, data }) => {
                 if(response.ok) {
-                    detectAdblock().then(isBlocked => {
-                        // Do something based on detection result
-                        if(isBlocked) {
-                            self.handler.abortTestAdblockDetected();
-                        } else {
-                            self.taskCompleted();
-                        }
-                    });                    
+                    //NOTE: Might forego checking the global object and just pass whether to check
+                    //for ads as a parameter to FirstPage
+                    if(self.adsStrictMode) {
+                        detectAdblock().then(isBlocked => {
+                            // Do something based on detection result
+                            if(isBlocked) {
+                                self.handler.abortTestAdblockDetected();
+                            } else {
+                                self.taskCompleted();
+                            }
+                        });
+                    } else {
+                        self.taskCompleted();
+                    }
                 }
             }).catch(error => {
                 userMessage.classList.replace('success-message', 'error-message');
@@ -105,6 +120,7 @@ class FirstPage {
 
     addStyles() {
         const style = document.createElement("style");
+        style.id = "st-firstpage-css";
         this.style = style;
         style.textContent = `
         * {
@@ -268,7 +284,6 @@ class FirstPage {
         @media (max-width: 480px) {
             .container {
                 padding: 30px 20px;
-                margin: 10px;
             }
             
             h1 {
@@ -317,7 +332,7 @@ class LastPage {
                 <h1>Test completed!</h1>
                 <div class="big-checkmark"></div>
                 <p style="margin-bottom:10px;">Your submission ID is: ${data.submissionId}</p>
-                <p>You'll also receive an email with details confirming your test submission.</p>
+                <p>Please save this ID. The test creator might ask you for it to track your results.</p>
             </div>
             `;
         }).catch(error => {
@@ -342,6 +357,7 @@ class LastPage {
     addStyles() {
         const style = document.createElement("style");
         this.style = style;
+        style.id = "st-lastpage-css";
         style.textContent = `
         * {
             margin: 0;
@@ -419,6 +435,7 @@ class LastPage {
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
             border: 1px solid #e5e7eb;
             max-width: 480px;
+            margin: 0 auto;
             width: 100%;
         }
 
@@ -443,7 +460,6 @@ class LastPage {
         @media (max-width: 480px) {
             .container {
                 padding: 30px 20px;
-                margin: 10px;
             }
             
             h1 {
@@ -498,6 +514,7 @@ class Intermission {
     addStyles() {
         const style = document.createElement("style");
         this.style = style;
+        style.id = "st-intermission-css";
         style.textContent = `
             * {
                 box-sizing: border-box;
@@ -519,6 +536,7 @@ class Intermission {
                 box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
                 border: 1px solid #e5e7eb;
                 max-width: 480px;
+                margin: 0 auto;
                 width: 100%;
             }
 
@@ -640,6 +658,7 @@ class TaskGroup {
     addStyles() {
         const style = document.createElement("style");
         this.style = style;
+        style.id = "st-taskgroup-css"
         style.textContent = `
             * {
                 margin: 0;
@@ -649,11 +668,11 @@ class TaskGroup {
 
             body {
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                min-height: 100vh;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 20px;
+                /* min-height: 100vh; */
+                /* display: flex; */
+                /* align-items: center; */
+                /* justify-content: center; */
+                 padding: 20px;
             }
 
             #task-group-container {
@@ -663,6 +682,7 @@ class TaskGroup {
                 box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
                 border: 1px solid #e5e7eb;
                 max-width: 480px;
+                margin: 0 auto;
                 width: 100%;
             }
 
@@ -739,6 +759,11 @@ class TaskGroup {
         const taskSpecificContainer = document.getElementById('task-specific-container');
         taskSpecificContainer.innerHTML = '';
         this.currentTaskIndex++;
+        
+        //Usually the handler refreshes ads in between Tasks, but a TaskGroup is one giant task,
+        //so we have to let the handler know to please refresh ads as sub tasks are completed.
+        this.handler.refreshAds();
+
         if (this.currentTaskIndex >= this.tasks.length) {
             // console.log("All sub tasks are done!");
             this.taskCompleted();
@@ -862,6 +887,7 @@ class Question {
     addStyles() {
         const style = document.createElement("style");
         this.style = style;
+        style.id = "st-question-css";
         style.textContent = `
             .question-container {
                 font-family: ${this.config.fontFamily};
@@ -1046,12 +1072,114 @@ class Question {
     }
 }
 
+class AdsManager {
+    constructor(adsContainer) {
+        this.adsContainer = adsContainer
+
+        this.ads = {};
+
+        this.ads["banner_320x50"] = {}
+        this.ads["banner_320x50"]["atOptions"] = `
+            atOptions = {
+                'key' : '5284f8f038c99e44e47ded8045a5c836',
+                'format' : 'iframe',
+                'height' : 50,
+                'width' : 320,
+                'params' : {}
+            };
+        `;
+        this.ads["banner_320x50"]["src"] = "//www.highperformanceformat.com/5284f8f038c99e44e47ded8045a5c836/invoke.js";
+
+        this.ads["banner_300x250"] = {}
+        this.ads["banner_300x250"]["atOptions"] = `
+            atOptions = {
+                'key' : '0595de4018ceb991bb4841a3dc95fcdb',
+                'format' : 'iframe',
+                'height' : 250,
+                'width' : 300,
+                'params' : {}
+            };
+        `;
+        this.ads["banner_300x250"]["src"] = "//www.highperformanceformat.com/0595de4018ceb991bb4841a3dc95fcdb/invoke.js";
+
+        this.ads["nativebanner"] = {};
+        this.ads["nativebanner"]["containerId"] = "container-aabc2aca4c9b0b914562ab3a0ba3caf8";
+        this.ads["nativebanner"]["src"] = "//pl27611267.revenuecpmgate.com/aabc2aca4c9b0b914562ab3a0ba3caf8/invoke.js";
+        //After an native banner is loaded, the script loads the ad unit id inside a global window
+        //variable. The name of this variable is constant across sessions, meaning it must be some
+        //sort of a hash made from the id of the ad unit.
+        //You need to unset or delete this variable so that you can refresh the ad, otherwise
+        //the invoke.js will probably look if it's set and do nothing or garbage.
+        this.ads["nativebanner"]["windowId"] = "_0x196a1559e34586fdb";
+    }
+
+    appendBanner(name) {
+        //Render ads
+        // REMEMBER THAT JAVASCRIPT ADDED IN .innerText IS NOT EVALUATED! You have to create the 
+        //script element and append
+
+        const bannerContainer = document.createElement("div");
+        
+        const scriptAtOptions = document.createElement('script');
+        scriptAtOptions.innerHTML = this.ads[name]["atOptions"];
+
+        const scriptInvoke = document.createElement('script');
+        scriptInvoke.type = "text/javascript";
+        scriptInvoke.src = this.ads[name]["src"];
+
+        bannerContainer.appendChild(scriptAtOptions);
+        bannerContainer.appendChild(scriptInvoke);
+
+        this.adsContainer.appendChild(bannerContainer);
+    }
+
+    appendNativeBanner(name) {
+        const adinfo = this.ads[name];
+        
+        //Unset the variable holding the ad unit id
+        if (window[adinfo.windowId]) {
+            delete window[adinfo.windowId];
+        }
+
+        const nativeBannerContainer = document.createElement('div');
+        nativeBannerContainer.id = adinfo.containerId;
+        
+        const nativeBannerScript = document.createElement('script');
+        nativeBannerScript.type = "text/javascript";
+        nativeBannerScript.setAttribute("async", "async");
+        nativeBannerScript.setAttribute("data-cfasync", "false");
+        nativeBannerScript.src = adinfo.src;
+        
+        this.adsContainer.appendChild(nativeBannerContainer);
+        this.adsContainer.appendChild(nativeBannerScript);
+    }
+
+    refreshAds() {
+        console.log("refreshing ads");
+        // clearing all ads
+        this.adsContainer.innerHTML = "";
+
+        this.appendNativeBanner("nativebanner");
+
+        //TO FIX THE ISSUE, EACH AD NEEDS TO GO INTO A DIFFERENT DIV, NOT ALL IN THE SAME ONE
+        //3 ads?
+        // this.appendAd("300x250");
+        // this.appendAd("320x50");
+        
+        // setTimeout(() => {
+        //     console.log("FIRING TIMEOUT");
+        //     this.appendAd("320x50");
+        // }, 500);
+    }
+}
+
 class FlowHandler {
-    constructor(testTitle, testId, companyName, companyAvatarUrl, config) {
+    constructor(testTitle, testId, companyName, companyAvatarUrl, adsManager, config) {
         this.testTitle = testTitle;
         this.testId = testId;
         this.companyName = companyName;
         this.companyAvatarUrl = companyAvatarUrl;
+        this.adsManager = adsManager;
         this.config = config;
         this.tests = parseTestConfig(this.config);
 
@@ -1093,6 +1221,11 @@ class FlowHandler {
         }
     }
 
+    refreshAds() {
+        //Let each test be able to tell the FlowHandler if they want ads refreshed.
+        this.adsManager.refreshAds();
+    }
+
     abortTestAdblockDetected() {
         this.flowContainer.innerHTML = `
         <p>
@@ -1107,7 +1240,14 @@ class FlowHandler {
         const flowContainer = document.getElementById('test-flow-container');
         // Clear any previous test render before rendering the next.
         flowContainer.innerHTML = '';
-        this.tests[index].render(flowContainer.id);
+        this.tests[index].render(flowContainer.id);        
+
+        const currentTest = this.tests[index];
+        if(!(currentTest instanceof FirstPage || currentTest instanceof LastPage)) {
+            //Refresh ads by default when rendering a new test. This behaviour could change but
+            //we'll see.
+            this.refreshAds();
+        }
     }
 
     endOfTests() {
@@ -1366,3 +1506,32 @@ function makeTask(section) {
     }
 }
 
+// *** AUTOLOAD TEST ***
+function loadTest() {
+    const baked = BAKED_IN_TEST_CONFIG;
+    const script = document.createElement('script');
+    script.textContent = baked.configCode;
+    document.body.appendChild(script);
+
+    const testRootContainer = document.getElementById('test-root-container');
+
+    const testFlowContainer = document.createElement('div');
+    testFlowContainer.id = 'test-flow-container';
+
+    const adsContainer = document.createElement('div');
+    adsContainer.id = 'ads-container';
+
+    testRootContainer.appendChild(testFlowContainer);
+    testRootContainer.insertAdjacentElement('afterend', adsContainer);
+
+    const adsManager = new AdsManager(adsContainer);
+
+    //NOTE: TEST_CONFIG will be defined from baked.configCode and will be available
+    //when parsed by adding a script element and appending it.
+    const flow_handler = new FlowHandler(baked.title, baked.testId, 
+                        baked.companyName, baked.avatarUrl, adsManager, TEST_CONFIG);
+
+    flow_handler.init();
+}
+
+loadTest();

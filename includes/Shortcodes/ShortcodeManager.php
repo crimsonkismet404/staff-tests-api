@@ -2,14 +2,13 @@
 
 namespace StaffTests\Shortcodes;
 
+use StaffTests\DB\Tables;
 use StaffTests\Models\Client;
 
 class ShortcodeManager {
 	public static function register() {
-		add_shortcode('testLoader', fn() => self::testLoader());
-
+		add_shortcode('test_loader', fn() => self::testLoader());
 		add_shortcode('client_portal', fn() => self::clientPortal());
-        add_shortcode('client_portal_new_test', fn() => self::clientPortalNewTest());
 	}
 
 	public static function testLoader() {
@@ -22,19 +21,41 @@ class ShortcodeManager {
 			'1.0.0',// filemtime($js_core_file),         // version
 			true             // in footer
 		);
-		wp_enqueue_script(
-			'test-loader.js',
-			$js_loader_path,
-			array(),
-			'1.0.0',
-			true
-		);
 
-		ob_start();
-		?>
-		<div id="test-flow-container"></div>
-		<?php
-		return ob_get_clean();
+		//NOTE: Instead of loading the test config dynamically, it's baked into the html.
+		//This was done in the hopes of better caching and avoid contacting the server
+		//needlessly. Can't avoid contacting the server to send test results though. 
+		global $wpdb;
+		$table = Tables::getTestsTablename();
+		$testId = isset($_GET['testId']) ? sanitize_text_field($_GET['testId']) : '';
+		$row = $wpdb->get_row(
+    		$wpdb->prepare("SELECT * FROM $table WHERE test_id = %s", $testId)
+		);
+		
+		$bakedInConfig = array();
+		if ($row) {
+			$user = get_userdata($row->client_id);
+
+			$bakedInConfig['testId']      = $testId;
+			$bakedInConfig['title']       = $row->title;
+			$bakedInConfig['configCode']  = $row->config_code;
+			$bakedInConfig['companyName'] = $user->display_name;
+			$bakedInConfig['avatarUrl']   = get_avatar_url($user->id);
+
+			wp_localize_script('test-core.js', 'BAKED_IN_TEST_CONFIG', $bakedInConfig);
+
+			ob_start();
+			?>
+			<div id="test-root-container"></div>
+			<?php
+			return ob_get_clean();
+		} else {
+			ob_start();
+			?>
+			<h4 style="text-align: center;">Test with ID: <?php echo $testId ?> does not exist or has expired.</h4>
+			<?php
+			return ob_get_clean();
+		}	
 	}
 	
 	public static function clientPortal() {
@@ -88,39 +109,6 @@ class ShortcodeManager {
 		<div id="client-portal-root"></div>
 		<?php
 		return ob_get_clean();
-	}
-	
-	public static function clientPortalNewTest() {
-		$result = self::checkClientLoggedIn();
-		if (!$result['success']) {
-			return $result['msg'];
-		}
-
-		if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new-test-submit'])) {
-			ob_start();
-			?>
-			<p>Test created with name <?php echo esc_html($_POST['test_title']); ?></p>
-			<?php
-			return ob_get_clean();
-		}
-		else {
-			ob_start();
-			?>
-			<form method="post" action="<?php echo esc_url(get_permalink()); ?>">
-				<label for="test_title">Test Title:</label><br>
-				<input type="text" name="test_title" id="test_title" style="width: 100%;"><br><br>
-
-				<label for="test_js_editor">JavaScript Code:</label><br>
-				<textarea id="test_js_editor" name="test_js"></textarea><br><br>
-
-				<input type="hidden" name="new-test-submit" value="1">
-				<button type="submit">Create Test</button>
-			</form>
-			<?php
-			return ob_get_clean();
-		}
-
-		
 	}
 	
 // ---- HELPER FUNCTIONS, NOT SHORTCODES TO REGISTER ----

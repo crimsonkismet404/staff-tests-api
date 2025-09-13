@@ -41,11 +41,12 @@ class TestSubmission {
 			'testId' => $params['testId']
 		));
 
-		self::sendConfirmationEmail($params['applicantName'], $params['applicantEmail'], 
-									$insertResult['submissionId'], $testData->title);
+		//NOTE: Removing send confirmation email feature for now due to server limitations, 
+		//might be re-enabled in the future.
+		// self::sendConfirmationEmail($params['applicantName'], $params['applicantEmail'], 
+		// 							$insertResult['submissionId'], $testData->title);
 
 		return new WP_REST_Response(array(
-			'message' => 'Test submitted successfully',
 			'submissionId' => $insertResult['submissionId'],
 		), WP_Http::OK);
 	}
