@@ -23,8 +23,7 @@ class FirstPage {
         //during the test and fail in case adblock was ever enabled.
         // this.adsStrictMode = false
         
-        this.handler = undefined
-        this.style = undefined
+        this.handler = undefined;
     }
 
     render(containerId) {
@@ -40,7 +39,7 @@ class FirstPage {
 
         // Create HTML string with all elements
         this.container.innerHTML = `
-        <div class="container">
+        <div class="test-container">
             <h1>Welcome!</h1>
             ${imgElementStr}
             <h5>${this.title}</h5>
@@ -113,185 +112,6 @@ class FirstPage {
                 submitButton.disabled = false;
             });
         });
-
-        // Add styles
-        this.addStyles();
-    }
-
-    addStyles() {
-        const style = document.createElement("style");
-        style.id = "st-firstpage-css";
-        this.style = style;
-        style.textContent = `
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .company-avatar {
-            display: block;
-            margin: 0 auto;
-            margin-bottom: 30px;
-        }
-
-        .container {
-            background: white;
-            border-radius: 4px;
-            padding: 40px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            border: 1px solid #e5e7eb;
-            max-width: 480px;
-            width: 100%;
-        }
-
-        .container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-            animation: shimmer 3s infinite;
-            z-index: 1;
-        }
-
-        .container > * {
-            position: relative;
-            z-index: 2;
-        }
-
-        .container * {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            text-transform: none;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            color: #1f2937;
-            text-align: center;
-            margin-bottom: 2rem;
-            letter-spacing: -0.02em;
-        }
-
-        h5 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #1f2937;
-            text-align: center;
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
-        }
-
-        .form-group {
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
-
-        .form-group:last-child {
-            margin-bottom: 2rem;
-        }
-
-        label {
-            display: block;
-            font-weight: 600;
-            color: #374151;
-            margin-bottom: 0.5rem;
-            font-size: 0.9rem;
-            letter-spacing: 0.05em;
-        }
-
-        input {
-            width: 100%;
-            padding: 1rem 1.25rem;
-            border: 2px solid #e5e7eb;
-            border-radius: 4px;
-            font-size: 1rem;
-            background: #fff;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-
-        input:valid {
-            border-color: #10b981;
-        }
-
-        input:invalid:not(:placeholder-shown) {
-            border-color: #ef4444;
-        }
-
-        .submit-btn {
-            width: 100%;
-            padding: 1rem 2rem;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .submit-btn:hover {
-            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
-        }
-
-        .success-message {
-            background: #10b981;
-            color: white;
-            padding: 1rem;
-            border-radius: 4px;
-            text-align: center;
-            font-weight: 600;
-            margin-top: 1rem;
-            opacity: 0;
-        }
-
-        .error-message {
-            background:rgb(207, 25, 25);
-            color: white;
-            padding: 1rem;
-            border-radius: 4px;
-            text-align: center;
-            font-weight: 600;
-            margin-top: 1rem;
-            opacity: 0;
-        }
-
-        .success-message.show {
-            opacity: 1;
-        }
-
-        .error-message.show {
-            opacity: 1;
-        }
-
-        @media (max-width: 480px) {
-            .container {
-                padding: 30px 20px;
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-        }
-        `;
-        document.head.appendChild(style);
     }
 
     getResult() {
@@ -306,8 +126,6 @@ class FirstPage {
 class LastPage {
     constructor(results) {
         this.results = results;
-
-        this.style = undefined;
     }
 
     render(containerId) {
@@ -321,14 +139,10 @@ class LastPage {
                 <div class="spinner"></div>
             </div>
         `;
-        
-        if(this.style === undefined) {
-            this.addStyles();
-        }
 
         submitTestResults(this.results).then( ({response, data}) => {
             this.container.innerHTML = `
-            <div class="container">
+            <div class="test-container">
                 <h1>Test completed!</h1>
                 <div class="big-checkmark"></div>
                 <p style="margin-bottom:10px;">Your submission ID is: ${data.submissionId}</p>
@@ -337,7 +151,7 @@ class LastPage {
             `;
         }).catch(error => {
             this.container.innerHTML = `
-            <div class="container"">
+            <div class="test-container"">
                 <b>Connection error - please try again</b>
                 <p style="margin-bottom:20px;">
                     Your answers couldn't be uploaded. Check your internet connection and
@@ -353,122 +167,6 @@ class LastPage {
             });
         });
     }
-
-    addStyles() {
-        const style = document.createElement("style");
-        this.style = style;
-        style.id = "st-lastpage-css";
-        style.textContent = `
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .retry-btn {
-            width: 100%;
-            padding: 1rem 2rem;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 4px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .retry-btn:hover {
-            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
-        }
-
-        .big-checkmark {
-            width: 120px;
-            height: 120px;
-            background-color: #22c55e;
-            border-radius: 50%;
-            position: relative;
-            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
-            margin: 0 auto;
-            margin-bottom: 40px;
-        }
-
-        .big-checkmark::after {
-            content: '';
-            position: absolute;
-            left: 42px;
-            top: 24px;
-            width: 24px;
-            height: 48px;
-            border: solid white;
-            border-width: 0 6px 6px 0;
-            transform: rotate(45deg);
-        }
-        
-        .spinner {
-            margin: 0 auto;
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #3498db;
-            border-radius: 50%;
-            width: 20px;
-            height: 20px;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .container {
-            background: white;
-            border-radius: 4px;
-            padding: 40px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            border: 1px solid #e5e7eb;
-            max-width: 480px;
-            margin: 0 auto;
-            width: 100%;
-        }
-
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            color: #1f2937;
-            text-align: center;
-            margin-bottom: 2rem;
-            letter-spacing: -0.02em;
-        }
-
-        h5 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #1f2937;
-            text-align: center;
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
-        }
-
-        @media (max-width: 480px) {
-            .container {
-                padding: 30px 20px;
-            }
-            
-            h1 {
-                font-size: 2rem;
-            }
-        }
-        `;
-        document.head.appendChild(style);
-    }
 }
 
 class Intermission {
@@ -480,8 +178,7 @@ class Intermission {
             nextButtonText: config.nextButtonText ?? 'Next',
         };
         
-        this.handler = undefined
-        this.style = undefined
+        this.handler = undefined;
     }
 
     render(containerId) {
@@ -492,7 +189,7 @@ class Intermission {
 
         // Create HTML string with all elements
         this.container.innerHTML = `
-            <div class="intermission-container">
+            <div class="test-container">
                 <h3 style="text-align:center;">${this.title ?? ""}</h3>
                 <div class="html-container">
                     ${this.html ?? ""}
@@ -506,75 +203,6 @@ class Intermission {
         // Get next button and set onclick handler
         const nextButton = document.querySelector('.next-button');
         nextButton.onclick = () => this.taskCompleted();
-
-        // Add styles
-        this.addStyles();
-    }
-
-    addStyles() {
-        const style = document.createElement("style");
-        this.style = style;
-        style.id = "st-intermission-css";
-        style.textContent = `
-            * {
-                box-sizing: border-box;
-            }
-
-            body {
-                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                min-height: 100vh;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 20px;
-            }
-
-            .intermission-container {
-                background: white;
-                border-radius: 4px;
-                padding: 40px;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-                border: 1px solid #e5e7eb;
-                max-width: 480px;
-                margin: 0 auto;
-                width: 100%;
-            }
-
-            .intermission-container * {
-                max-width: 100%;
-                box-sizing: border-box;
-            }
-            
-            .html-container {
-                margin-bottom: 20px;
-            }
-            
-            .nav-container {
-                display: flex;
-                justify-content: flex-end;
-                margin-top: 20px;
-            }
-            
-            .next-button {
-                padding: 10px 20px;
-                background-color: ${this.config.buttonColor};
-                color: white;
-                border: none;
-                border-radius: 4px;
-                cursor: pointer;
-                font-size: 16px;
-            }
-            
-            .next-button:hover {
-                background-color: ${this.config.buttonColor}dd;
-            }
-            
-            .next-button:disabled {
-                background-color: #cccccc;
-                cursor: not-allowed;
-            }
-        `;
-        document.head.appendChild(style);
     }
 
     getResult() {
@@ -615,7 +243,7 @@ class TaskGroup {
 
         // Create main Task group container
         this.taskGroupContainer = document.createElement('div');
-        this.taskGroupContainer.id = 'task-group-container';
+        this.taskGroupContainer.className = 'test-container';
         document.body.appendChild(this.taskGroupContainer);
 
         // Create title
@@ -640,95 +268,16 @@ class TaskGroup {
             this.taskGroupContainer.appendChild(progressContainer);
         }
 
-        // Create task specific container
+        // Create task specific container to easily clear each task.
         this.taskSpecificContainer = document.createElement('div');
         this.taskSpecificContainer.id = 'task-specific-container';
         this.taskGroupContainer.appendChild(this.taskSpecificContainer);
-
-        // Add styles
-        this.addStyles();
 
         // Append the taskGroupContainer to the main container
         this.container.appendChild(this.taskGroupContainer);
 
         // render first task
         this.renderTask(this.currentTaskIndex)
-    }
-
-    addStyles() {
-        const style = document.createElement("style");
-        this.style = style;
-        style.id = "st-taskgroup-css"
-        style.textContent = `
-            * {
-                margin: 0;
-                padding: 0;
-                box-sizing: border-box;
-            }
-
-            body {
-                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                /* min-height: 100vh; */
-                /* display: flex; */
-                /* align-items: center; */
-                /* justify-content: center; */
-                 padding: 20px;
-            }
-
-            #task-group-container {
-                background: white;
-                border-radius: 4px;
-                padding: 40px;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-                border: 1px solid #e5e7eb;
-                max-width: 480px;
-                margin: 0 auto;
-                width: 100%;
-            }
-
-            #task-group-container > * {
-                position: relative;
-                z-index: 2;
-            }
-
-            #task-group-container h1 {
-                font-size: 2.5rem;
-                font-weight: 700;
-                color: #1f2937;
-                text-align: center;
-                margin-bottom: 2rem;
-                letter-spacing: -0.02em;
-            }
-
-            #task-group-container h5 {
-                font-size: 1.2rem;
-                font-weight: 700;
-                color: #1f2937;
-                text-align: center;
-                margin-bottom: 1rem;
-                letter-spacing: -0.02em;
-            }
-
-            .progress-container {
-                    margin-bottom: 20px;
-            }
-            
-            .progress-bar {
-                width: 100%;
-                height: 10px;
-                background-color: #f0f0f0;
-                border-radius: 5px;
-                overflow: hidden;
-            }
-            
-            .progress-fill {
-                height: 100%;
-                background-color: #4CAF50;
-                width: 0%;
-                transition: width 0.3s;
-            }
-        `;
-        document.head.appendChild(style);
     }
 
     getResult() {
@@ -843,7 +392,6 @@ class Question {
         this.nextButton = undefined;
         
         this.handler = undefined;
-        this.style = undefined;
     }
 
     // Initialize the task
@@ -876,98 +424,8 @@ class Question {
         this.nextButton.disabled = true;
         this.nextButton.onclick = () => this.taskCompleted();
 
-        // Add styles
-        this.addStyles();
-
         // Show prompt
         this.makeOptions();
-    }
-
-    // Add styles
-    addStyles() {
-        const style = document.createElement("style");
-        this.style = style;
-        style.id = "st-question-css";
-        style.textContent = `
-            .question-container {
-                font-family: ${this.config.fontFamily};
-                max-width: ${this.config.maxWidth};
-                margin: auto;
-            }
-
-            .question-container * {
-                max-width: 100%;
-                box-sizing: border-box;
-            }
-            
-            .prompt-container {
-                padding: 15px;
-                margin-bottom: 20px;
-                border: 1px solid #ddd;
-                border-radius: 5px;
-            }
-            
-            .html-container {  
-                width: 100%;
-            }
-            
-            .options {
-                display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                gap: 10px;
-                margin-top: 10px;
-            }
-            
-            .option {
-                padding: 10px;
-                border: 1px solid #ccc;
-                border-radius: 4px;
-                cursor: pointer;
-                transition: background-color 0.2s;
-            }
-            
-            .option:hover {
-                background-color: #f0f0f0;
-            }
-            
-            .option.selected {
-                background-color: ${this.config.optionSelectedColor};
-                color: white;
-            }
-
-            .text-input {
-                width: 100%;
-                height: 150px;
-                resize: vertical;
-                box-sizing: border-box;
-            }
-            
-            .nav-container {
-                display: flex;
-                justify-content: flex-end;
-                margin-top: 20px;
-            }
-            
-            .next-button {
-                padding: 10px 20px;
-                background-color: ${this.config.buttonColor};
-                color: white;
-                border: none;
-                border-radius: 4px;
-                cursor: pointer;
-                font-size: 16px;
-            }
-            
-            .next-button:hover {
-                background-color: ${this.config.buttonColor}dd;
-            }
-            
-            .next-button:disabled {
-                background-color: #cccccc;
-                cursor: not-allowed;
-            }
-        `;
-        document.head.appendChild(style);
     }
 
     // Let the handler know that the test is completed
@@ -1104,6 +562,7 @@ class AdsManager {
 
         this.ads["nativebanner"] = {};
         this.ads["nativebanner"]["containerId"] = "container-aabc2aca4c9b0b914562ab3a0ba3caf8";
+        this.ads["nativebanner"]["key"] = "aabc2aca4c9b0b914562ab3a0ba3caf8";
         this.ads["nativebanner"]["src"] = "//pl27611267.revenuecpmgate.com/aabc2aca4c9b0b914562ab3a0ba3caf8/invoke.js";
         //After an native banner is loaded, the script loads the ad unit id inside a global window
         //variable. The name of this variable is constant across sessions, meaning it must be some
@@ -1117,6 +576,34 @@ class AdsManager {
         //Render ads
         // REMEMBER THAT JAVASCRIPT ADDED IN .innerText IS NOT EVALUATED! You have to create the 
         //script element and append
+
+        //NOTE: Refreshing multiple adsterra banners is tricky. Because atOptions is global and
+        //because the evaluation and execution of scripts is not sequential AFTER the DOM has
+        //has loaded, if you try to load 2 or more banners, only the last one will actually render.
+        //I suspect this is because when the 2nd script src is appended, is not evaluated immediately
+        //or sequentially. So by the time they actually execute, only the one src that matches 
+        //the currently loaded atOptions will actually render.
+        //
+        //The order of evaluation of javascript is guaranteed to be sequential when the document
+        //is first loaded. This is why if you load the banners with static html javascript tags
+        //they will all load correctly. Because the javascript was evaluated sequentially.
+        // So to get around this issue you can try 2 solutions:
+        //1. Put a small delay in between loading banners.
+        //2. Instead of relaying on arbitrary timers, force sequential evaluation by using onload
+        //event and chaining execution that way. Everytime one src finishes loading, start with
+        //the next and so on.
+        //
+        //It goes little like this:
+        // this.appendAd("300x250");
+        // this.appendAd("320x50");
+        //
+        // setTimeout(() => {
+        //     console.log("FIRING TIMEOUT");
+        //     this.appendAd("320x50");
+        // }, 500);
+        //
+        //I am putting banners on hold for now because they only pay in CPA terms and I don't
+        //expect my users to click on the ads.
 
         const bannerContainer = document.createElement("div");
         
@@ -1154,22 +641,31 @@ class AdsManager {
         this.adsContainer.appendChild(nativeBannerScript);
     }
 
+    removeAdCSS(key) {
+        //The key is the bunch of numbers and letters that are not the ad unit id. Seems to be
+        //some sort of hash of it.
+
+        // Get all anonymous style tags
+        const styleTags = document.querySelectorAll('style:not([id]):not([class])');
+        
+        styleTags.forEach(styleTag => {
+            const content = styleTag.textContent || styleTag.innerHTML;
+            
+            // Remove if it matches Adsterra patterns (adjust patterns as needed)
+            if (content.includes(key)) {
+                styleTag.remove();
+                console.log(`Removed style with hash id ${key}`);
+            }
+        });
+    }
+
     refreshAds() {
         console.log("refreshing ads");
         // clearing all ads
         this.adsContainer.innerHTML = "";
+        this.removeAdCSS(this.ads["nativebanner"]["key"]);
 
         this.appendNativeBanner("nativebanner");
-
-        //TO FIX THE ISSUE, EACH AD NEEDS TO GO INTO A DIFFERENT DIV, NOT ALL IN THE SAME ONE
-        //3 ads?
-        // this.appendAd("300x250");
-        // this.appendAd("320x50");
-        
-        // setTimeout(() => {
-        //     console.log("FIRING TIMEOUT");
-        //     this.appendAd("320x50");
-        // }, 500);
     }
 }
 

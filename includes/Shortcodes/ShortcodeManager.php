@@ -13,7 +13,7 @@ class ShortcodeManager {
 
 	public static function testLoader() {
 		$js_core_path = STAFFTESTS_HOME . 'assets/js/test-core.js';
-		$js_loader_path = STAFFTESTS_HOME . 'assets/js/test-loader.js';
+		$js_core_style_path = STAFFTESTS_HOME . 'assets/css/test-core.css';
 		wp_enqueue_script(
 			'test-core.js',
 			$js_core_path,
@@ -21,6 +21,13 @@ class ShortcodeManager {
 			'1.0.0',// filemtime($js_core_file),         // version
 			true             // in footer
 		);
+
+		wp_enqueue_style(
+            'test-core.css',
+            $js_core_style_path,
+            array(),
+            '1.0.0'
+        );
 
 		//NOTE: Instead of loading the test config dynamically, it's baked into the html.
 		//This was done in the hopes of better caching and avoid contacting the server
@@ -47,6 +54,7 @@ class ShortcodeManager {
 			ob_start();
 			?>
 			<div id="test-root-container"></div>
+			<p style="margin-top: 10px;">Test hosted by <a href="https://www.stafftests.com">StaffTests.com</a></p>
 			<?php
 			return ob_get_clean();
 		} else {
