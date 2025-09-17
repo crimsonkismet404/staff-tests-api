@@ -8,6 +8,7 @@ class ClientPortalApp {
         this.views = {};
         this.controllers = {};
         this.root = document.querySelector('#client-portal-root');
+        this.internalParams = {}; //used when changing routes but want to keep stuff in memory.
 
         // Initialize the nav bar and content container
         this.contentContainer = new ContentContainer(this.root, {
@@ -34,9 +35,9 @@ class ClientPortalApp {
                     title: 'All tests',
                 },
                 {
-                    id: 'submissions',
-                    label: 'Submissions',
-                    title: 'Recent test submissions',
+                    id: 'metrics',
+                    label: 'Metrics',
+                    title: 'Test Metrics',
                 },
                 {
                     id: 'settings',
@@ -61,8 +62,8 @@ class ClientPortalApp {
             this.navigate('tests', params);
         });
 
-        this.contentContainer.onTabClick('submissions', (tab, contentElement, params) => {
-            this.navigate('submissions', params);
+        this.contentContainer.onTabClick('metrics', (tab, contentElement, params) => {
+            this.navigate('metrics', params);
         });
 
         this.contentContainer.onTabClick('settings', (tab, contentElement, params) => {
@@ -113,9 +114,10 @@ class ClientPortalApp {
         this.controllers[viewName].show(params);
     }
 
-    navigate(viewName, params = {}) {
+    navigate(viewName, params = {}, internalParams = {}) {
         console.log(`DEBUG called navigate to ${viewName}`);
         console.log(params);
+        this.internalParams = internalParams;
         // Navigate programmatically
         // ex. navigate('edit', { testId: '123' });
         let hash = `#${viewName}`;
@@ -160,7 +162,7 @@ class ClientPortalApp {
         this.createView('new', NewTestEditorView);
         this.createView('edit', EditTestEditorView);
         this.createView('tests', TestsView);
-        this.createView('submissions', SubmissionsView);
+        this.createView('metrics', MetricsView);
         this.createView('settings', SettingsView);
     }
 
@@ -275,6 +277,21 @@ class ClientPortalApp {
             });
             const data = await response.json();
             return data
+        } catch (error) {
+            throw error;
+        }
+    }
+
+    async fetchTestMetrics(testId) {
+        try {
+            let url = `${API_URL}/test-metrics-submission-count?testId=${testId}`;
+            const response = await fetch(url, {
+                headers: {
+                    'X-WP-Nonce': portalData.nonce
+                }
+            });
+            const data = await response.json();
+            return {response, data};
         } catch (error) {
             throw error;
         }
@@ -507,6 +524,9 @@ class TestsView {
                 }
                 return deleteOk;
             },
+            onMetrics: (testId, testData) => {
+                portalApp.navigate('metrics', {testId});
+            },
         });
 
         portalApp.fetchAllTests(["title", "test_id", "created_at", "last_modified_at"]).then(data => {
@@ -517,28 +537,217 @@ class TestsView {
     }
 }
 
-class SubmissionsView {
+class MetricsView {
     constructor(viewElement) {
         this.viewElement = viewElement;
     }
 
     render() {
         return `
-        <h5>Coming soon!</h5>
-        <ul>
-            <li>Submission 1</li>
-            <li>Submission 2</li>
-            <li>Submission 3</li>
-        </ul>
+        <style>
+
+        table {
+        border-collapse: collapse;
+        width: 100%;
+            max-width: 600px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .count {
+            text-align: right;
+        }
+
+        </style>
+
+
+        <div id="metrics-existing-test-container" hidden>
+            <h3 id="metrics-test-title">Loading test metrics...</h3>
+
+            <div id="chart-container"></div>
+            
+            <table id="metrics-country-table">
+            <thead>
+                <th>Country</th>
+                <th>Pre-Submission Count</th>
+                <th>Submission Count</th>
+                <th>Ratio</th>
+            </thead>
+            <tbody id="table-body"></tbody>
+            </table>
+        </div>
+
+        <div id="metrics-unknown-test-container">
+            <label for="unknown-test-id">Test ID to search metrics</label>
+            <br>
+            <input type="text" name="unknown-test-id" id="unknown-test-id"></input>
+            <br><br>
+
+            <button id="test-search-btn" type="submit">Search</button>
+        </div>
         `;
     }
 
     init() {
+        this.existingTestContainer = this.viewElement.querySelector('#metrics-existing-test-container');
+        this.unknownTestContainer = this.viewElement.querySelector('#metrics-unknown-test-container');
+        
+        this.metricsTestTitleElement = document.querySelector("#metrics-test-title");
+        this.metricsChartPerDayCanvas = document.querySelector("#chart-per-day");
+        this.metricsTableContainer = document.querySelector("#metrics-table-container");
 
+        this.viewElement.querySelector('#test-search-btn').addEventListener('click', () => {
+            const testId = this.viewElement.querySelector('#unknown-test-id').value;
+            portalApp.fetchTestById(testId).then( ({response, data}) => {
+                if(response.ok) {
+                    portalApp.toastSystem.show('success', "Test found!", "Getting metrics", 5000);
+                    portalApp.navigate('metrics', {testId}, {"metrics_testTitle": data.title});
+                } else {
+                    portalApp.toastSystem.show('error', "Test not found", "Check the ID", 5000);
+                }
+            });
+        });
     }
 
-    show() {
+    show(params) {
+        
+        if('testId' in params) {
+            this.existingTestContainer.hidden = false;
+            this.unknownTestContainer.hidden = true;
 
+            if(!portalApp.internalParams["metrics_testInfo"]) {
+                portalApp.fetchTestById(params["testId"]).then( ({response, data}) => {
+                    if(response.ok) {
+                        portalApp.internalParams["metrics_testInfo"] = data;
+                        this.metricsTestTitleElement.innerHTML = data.title;
+                    } else {
+                        this.existingTestContainer.innerHTML = `TestID: ${params["testId"]} not found`
+                    }
+                });
+            } else {
+                this.metricsTestTitleElement.innerHTML = internalParams["metrics_testInfo"]["title"];
+            }
+
+            portalApp.fetchTestMetrics(params["testId"]).then( ({response, data}) => {
+                //clear canvas
+                const chartContainer = document.getElementById("chart-container");
+                chartContainer.innerHTML = "";
+                chartContainer.innerHTML = `
+                    <canvas id="chart-per-day" style="margin-bottom: 50px"></canvas>
+                    <canvas id="chart-cumulative" style="margin-bottom: 50px"></canvas>
+                `;
+
+                // const data = [
+                //     { year: 2010, count: 10 },
+                //     { year: 2011, count: 20 },
+                //     { year: 2012, count: 15 },
+                //     { year: 2013, count: 25 },
+                //     { year: 2014, count: 22 },
+                //     { year: 2015, count: 30 },
+                //     { year: 2016, count: 28 },
+                // ];
+                    
+                new Chart(
+                    document.getElementById('chart-per-day'),
+                    {
+                        type: 'bar',
+                        data: {
+                            labels: data.byDay.map(row => row.submission_date),
+                            datasets: [
+                            {
+                                label: 'Pre-Submission Count',
+                                data: data.byDay.map(row => row.pre_submission_count)
+                            },
+                            {
+                                label: 'Submission Count',
+                                data: data.byDay.map(row => row.submission_count)
+                            },
+                            ]
+                        }
+                    }
+                );
+
+                function calculateCumulativeSums(byDay) {
+                    let cumulativeSubmission = 0;
+                    let cumulativePreSubmission = 0;
+                    
+                    return byDay.map(day => {
+                        // Convert string numbers to integers and add to cumulative totals
+                        cumulativeSubmission += parseInt(day.submission_count, 10);
+                        cumulativePreSubmission += parseInt(day.pre_submission_count, 10);
+                        
+                        return {
+                            submission_date: day.submission_date,
+                            submission_count: cumulativeSubmission.toString(),
+                            pre_submission_count: cumulativePreSubmission.toString()
+                        };
+                    });
+                }
+
+                const cumulativeData = calculateCumulativeSums(data.byDay);
+                new Chart(
+                    document.getElementById('chart-cumulative'),
+                    {
+                        type: 'line',
+                        data: {
+                            labels: cumulativeData.map(row => row.submission_date),
+                            datasets: [
+                            {
+                                label: 'Pre-Submission Count',
+                                data: cumulativeData.map(row => row.pre_submission_count)
+                            },
+                            {
+                                label: 'Submission Count',
+                                data: cumulativeData.map(row => row.submission_count)
+                            },
+                            ]
+                        }
+                    }
+                );
+
+                //Populate table
+                console.log(data);
+
+                const tableBody = document.getElementById('table-body');
+            
+                // Clear existing content
+                tableBody.innerHTML = '';
+                
+                // Loop through the data and create table rows
+                data.byCountry.forEach(row => {
+                    const tr = document.createElement('tr');
+
+                    const intPreSubmissionCount = parseInt(row.pre_submission_count, 10);
+                    const intSubmissionCount = parseInt(row.submission_count, 10);
+                    const ratio = intSubmissionCount / intPreSubmissionCount;
+                    
+                    tr.innerHTML = `
+                        <td>${row.country}</td>
+                        <td class="count">${row.pre_submission_count.toLocaleString()}</td>
+                        <td class="count">${row.submission_count.toLocaleString()}</td>
+                        <td class="count">${ratio.toLocaleString()}</td>
+                    `;
+                    
+                    tableBody.appendChild(tr);
+                });
+            });
+        } else {
+            // Show a simple label and filed and button to search for a specific test metrics
+            this.existingTestContainer.hidden = true;
+            this.unknownTestContainer.hidden = false;
+        }
     }
 }
 
@@ -786,9 +995,10 @@ class Table {
         this.root = typeof rootElement === 'string' ? document.getElementById(rootElement) : rootElement;
         this.options = {
             title: options.title || 'Test Management',
-            onEdit: options.onEdit || this.defaultEdit.bind(this),
-            onDelete: options.onDelete || this.defaultDelete.bind(this),
-            onTakeTest: options.onTakeTest || this.defaultTakeTest.bind(this),
+            onEdit: options.onEdit,
+            onDelete: options.onDelete,
+            onTakeTest: options.onTakeTest,
+            onTakeMetrics: options.onMetrics,
             ...options
         };
         
@@ -1008,6 +1218,16 @@ class Table {
             transform: scale(1.1);
         }
 
+        .table-component__metrics-btn {
+            background-color: #ebdb4fff;
+            color: white;
+        }
+
+        .table-component__metrics-btn:hover {
+            background-color: #fae100ff;
+            transform: scale(1.1);
+        }
+
         .table-component__empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -1138,6 +1358,9 @@ class Table {
                 <button class="table-component__action-btn table-component__delete-btn" title="Delete Test">
                     🗑️
                 </button>
+                <button class="table-component__action-btn table-component__metrics-btn" title="View Metrics">
+                    📈
+                </button>
             </div>
         </td>
         `;
@@ -1146,10 +1369,12 @@ class Table {
         const takeBtn = row.querySelector('.table-component__take-btn');
         const editBtn = row.querySelector('.table-component__edit-btn');
         const deleteBtn = row.querySelector('.table-component__delete-btn');
+        const metricsBtn = row.querySelector('.table-component__metrics-btn');
         
         takeBtn.addEventListener('click', () => this.options.onTakeTest(testData.test_id, testData));
         editBtn.addEventListener('click', () => this.options.onEdit(testData.test_id, testData));
         deleteBtn.addEventListener('click', () => this.handleDelete(testData.test_id, testData, row));
+        metricsBtn.addEventListener('click', () => this.options.onMetrics(testData.test_id, testData));
 
         return row;
     }
@@ -1231,23 +1456,6 @@ class Table {
             this.table.style.display = 'table';
             this.emptyState.style.display = 'none';
         }
-    }
-
-    defaultTakeTest(testId, testData) {
-        console.log('Take test:', testId, testData);
-        alert(`Starting test: ${testData.title}`);
-    }
-
-    defaultEdit(testId, testData) {
-        console.log('Edit test:', testId, testData);
-        console.log(`Default edit test id ${testId}`);
-        console.log(testData);
-        alert(`Edit test: ${testId}`);
-    }
-
-    defaultDelete(testId, testData) {
-        console.log('Delete test:', testId, testData);
-        return confirm(`Are you sure you want to delete test ${testId}?`);
     }
 
     getRowCount() {

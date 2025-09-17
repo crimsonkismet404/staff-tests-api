@@ -5,6 +5,7 @@ namespace StaffTests\API;
 use StaffTests\Models\Test;
 use StaffTests\Models\TestSubmission;
 use StaffTests\Models\TestPreSubmission;
+use StaffTests\Models\TestMetrics;
 use StaffTests\Models\Avatar;
 
 class REST {
@@ -166,6 +167,21 @@ class REST {
 						return is_string($param) and !empty($param);
 					}
 				), //ip_address and country part of the schema, but set in the callback.
+			)
+		));
+
+		register_rest_route('stafftests/v1', '/test-metrics-submission-count', array(
+			'methods' => 'GET',
+			'callback' => fn($request) => TestMetrics::getSubmissionCount($request),
+			'permission_callback' => 'is_user_logged_in',
+			'args' => array(
+				'testId' => array(
+					'required' => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'validate_callback' => function($param) {
+						return is_string($param) and !empty($param);
+					}
+				)
 			)
 		));
 

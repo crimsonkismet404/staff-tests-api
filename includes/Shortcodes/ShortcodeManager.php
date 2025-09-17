@@ -13,6 +13,7 @@ class ShortcodeManager {
 
 	public static function testLoader() {
 		$js_core_path = STAFFTESTS_HOME . 'assets/js/test-core.js';
+		$js_chart_path = STAFFTESTS_HOME . 'assets/js/test-core.js';
 		$js_core_style_path = STAFFTESTS_HOME . 'assets/css/test-core.css';
 		wp_enqueue_script(
 			'test-core.js',
@@ -79,6 +80,14 @@ class ShortcodeManager {
 			'1.0.0',
 			true
     	);
+
+		wp_enqueue_script(
+			'Chart-4.5.0.min.js',
+			STAFFTESTS_HOME . 'assets/js/Chart-4.5.0.min.js',
+			array(),        // dependencies (e.g., array('jquery') if needed)
+			'1.0.0',// filemtime($js_core_file),         // version
+			true             // in footer
+		);
 
 		// --- CODEMIRROR SCRIPTS ---
 		$settings = wp_enqueue_code_editor([
