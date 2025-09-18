@@ -546,27 +546,33 @@ class MetricsView {
         return `
         <style>
 
-        table {
-        border-collapse: collapse;
-        width: 100%;
+        .individual-chart-container {
+            height: 350px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        #metrics-country-table {
+            border-collapse: collapse;
+            width: 100%;
             max-width: 600px;
         }
-        th, td {
+        #metrics-country-table th, #metrics-country-table td {
             border: 1px solid #ddd;
             padding: 12px;
             text-align: left;
         }
-        th {
+        #metrics-country-table th {
             background-color: #f2f2f2;
             font-weight: bold;
         }
-        tr:nth-child(even) {
+        #metrics-country-table tr:nth-child(even) {
             background-color: #f9f9f9;
         }
-        tr:hover {
+        #metrics-country-table tr:hover {
             background-color: #f5f5f5;
         }
-        .count {
+        #metrics-country-table .count {
             text-align: right;
         }
 
@@ -645,39 +651,14 @@ class MetricsView {
                 const chartContainer = document.getElementById("chart-container");
                 chartContainer.innerHTML = "";
                 chartContainer.innerHTML = `
-                    <canvas id="chart-per-day" style="margin-bottom: 50px"></canvas>
-                    <canvas id="chart-cumulative" style="margin-bottom: 50px"></canvas>
-                `;
+                    <div class="individual-chart-container">
+                        <canvas id="chart-per-day"></canvas>
+                    </div>
 
-                // const data = [
-                //     { year: 2010, count: 10 },
-                //     { year: 2011, count: 20 },
-                //     { year: 2012, count: 15 },
-                //     { year: 2013, count: 25 },
-                //     { year: 2014, count: 22 },
-                //     { year: 2015, count: 30 },
-                //     { year: 2016, count: 28 },
-                // ];
-                    
-                new Chart(
-                    document.getElementById('chart-per-day'),
-                    {
-                        type: 'bar',
-                        data: {
-                            labels: data.byDay.map(row => row.submission_date),
-                            datasets: [
-                            {
-                                label: 'Pre-Submission Count',
-                                data: data.byDay.map(row => row.pre_submission_count)
-                            },
-                            {
-                                label: 'Submission Count',
-                                data: data.byDay.map(row => row.submission_count)
-                            },
-                            ]
-                        }
-                    }
-                );
+                    <div class="individual-chart-container">
+                        <canvas id="chart-cumulative"></canvas>
+                    </div>
+                `;
 
                 function calculateCumulativeSums(byDay) {
                     let cumulativeSubmission = 0;
@@ -696,8 +677,44 @@ class MetricsView {
                     });
                 }
 
+                // const data = [
+                //     { year: 2010, count: 10 },
+                //     { year: 2011, count: 20 },
+                //     { year: 2012, count: 15 },
+                //     { year: 2013, count: 25 },
+                //     { year: 2014, count: 22 },
+                //     { year: 2015, count: 30 },
+                //     { year: 2016, count: 28 },
+                // ];
+
+                const chartOptions = {
+                    responsive: true,
+                    maintainAspectRatio: false, // This is key!
+                };
+
+                const chart1 = new Chart(
+                    document.getElementById('chart-per-day'),
+                    {
+                        type: 'bar',
+                        data: {
+                            labels: data.byDay.map(row => row.submission_date),
+                            datasets: [
+                            {
+                                label: 'Pre-Submission Count',
+                                data: data.byDay.map(row => row.pre_submission_count)
+                            },
+                            {
+                                label: 'Submission Count',
+                                data: data.byDay.map(row => row.submission_count)
+                            },
+                            ]
+                        },
+                        options: chartOptions
+                    }
+                );
+
                 const cumulativeData = calculateCumulativeSums(data.byDay);
-                new Chart(
+                const chart2 = new Chart(
                     document.getElementById('chart-cumulative'),
                     {
                         type: 'line',
@@ -713,7 +730,8 @@ class MetricsView {
                                 data: cumulativeData.map(row => row.submission_count)
                             },
                             ]
-                        }
+                        },
+                        options: chartOptions
                     }
                 );
 
