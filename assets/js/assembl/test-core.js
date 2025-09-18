@@ -654,13 +654,13 @@ class AdsManager {
             // Remove if it matches Adsterra patterns (adjust patterns as needed)
             if (content.includes(key)) {
                 styleTag.remove();
-                console.log(`Removed style with hash id ${key}`);
+                // console.log(`Removed style with hash id ${key}`);
             }
         });
     }
 
     refreshAds() {
-        console.log("refreshing ads");
+        // console.log("refreshing ads");
         // clearing all ads
         this.adsContainer.innerHTML = "";
         this.removeAdCSS(this.ads["nativebanner"]["key"]);
@@ -680,7 +680,7 @@ class FlowHandler {
         this.tests = parseTestConfig(this.config);
 
         // For DEBUG
-        console.log(`Total questions ${questionCounter(this.tests)}`);
+        // console.log(`Total questions ${questionCounter(this.tests)}`);
 
         // Put this FirstPage at the beginning.
         const firstPage = new FirstPage(this.testTitle, companyName, companyAvatarUrl, this.testId);
