@@ -12,7 +12,8 @@ class ShortcodeManager {
 	}
 
 	public static function testLoader() {
-		$js_core_path = STAFFTESTS_HOME . 'assets/js/dist/test-core-1.0.0.min.js';
+		// $js_core_path = STAFFTESTS_HOME . 'assets/js/assembl/test-core.js'; //DEV
+		$js_core_path = STAFFTESTS_HOME . 'assets/js/dist/test-core-1.0.0.min.js'; //DIST
 		$js_core_style_path = STAFFTESTS_HOME . 'assets/css/test-core.css';
 		wp_enqueue_script(
 			'test-core.js',

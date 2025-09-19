@@ -285,10 +285,7 @@ class TaskGroup {
         this.tasks.forEach((task) => {
             if (!(task instanceof Intermission)) {
                 const r = task.getResult();
-                results.push({
-                    "title": task.title,
-                    "result": r
-                });
+                results.push(r);
             }
         });
         return results;
@@ -450,18 +447,18 @@ class Question {
             optionsDiv.className = "options";
             
             // Create a button for each option.
-            this.options.forEach((option) => {
+            this.options.forEach((option, i) => {
                 const optionElement = document.createElement("div");
                 optionElement.className = "option";
                 optionElement.textContent = option;
                 // Select an answer
                 optionElement.onclick = () => {
-                    this.answer = option;
+                    this.answer = i;
                     this.makeOptions(); // Refresh to show selection
                     // this.nextButton.disabled = false;
                 }
                 
-                if (this.answer === option) {
+                if (this.answer === i) {
                     optionElement.classList.add("selected");
                 }
                 
@@ -476,16 +473,16 @@ class Question {
             optionsDiv.className = "options";
             
             // Create a button for each option.
-            this.options.forEach((option) => {
+            this.options.forEach((option, i) => {
                 const optionElement = document.createElement("div");
                 optionElement.className = "option";
                 optionElement.textContent = option;
                 // Select an answer
                 optionElement.onclick = () => {
-                    const idx = this.answer.indexOf(option);
+                    const idx = this.answer.indexOf(i);
                     if (idx === -1) {
                         // Not found, add option to answer to toggle on
-                        this.answer.push(option);
+                        this.answer.push(i);
                     } else {
                         // Found, remove option from answer to toggle off
                         this.answer.splice(idx, 1);
@@ -494,7 +491,7 @@ class Question {
                 }
                 
                 // Option in answer, toggle selected
-                const idx = this.answer.indexOf(option);
+                const idx = this.answer.indexOf(i);
                 if (idx !== -1) {
                     optionElement.classList.add("selected");
                 }
@@ -770,10 +767,7 @@ class FlowHandler {
                 if (test instanceof TaskGroup) {
                     resultStr = "tasks";
                 }
-                results.sections.push({
-                    "title": test.title,
-                    [resultStr]: r
-                });
+                results.sections.push(r);
             }
         });
 
@@ -781,17 +775,7 @@ class FlowHandler {
     }
 }
 
-function base64Encode(str) {
-    const bytes = new TextEncoder().encode(str);
-    const binString = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
-    return btoa(binString);
-}
-
 async function submitTestResults(results) {
-    const sectionsStr = JSON.stringify(results.sections);
-    const sectionsEncoded = base64Encode(sectionsStr);
-    results.sections = [sectionsEncoded.substring(0, 10)];
-
     try {
         const response = await fetch(`${API_URL}/test-submission`, {
             method: 'POST',
