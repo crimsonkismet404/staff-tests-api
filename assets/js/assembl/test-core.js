@@ -39,6 +39,12 @@ class FirstPage {
 
         // Create HTML string with all elements
         this.container.innerHTML = `
+        <style>
+            body {
+                align-items: center;
+            }
+        </style>
+
         <div class="test-container">
             <h1>Welcome!</h1>
             ${imgElementStr}
