@@ -107,8 +107,9 @@ class Test {
 		global $wpdb;
 		$table = Tables::getTestsTablename();
 		$params = $request->get_json_params();
+		$testId = $params["testId"];
 
-		if (!self::testIdExists($params["testId"])) {
+		if (!self::testIdExists($testId)) {
 			return new WP_REST_Response(array(
 				'message' => "Test not found, unable to update",
 			), WP_Http::NOT_FOUND);
@@ -120,18 +121,29 @@ class Test {
 				'title' => $params['title'],
 				'config_code' => $params['configCode']
 			), // data to update
-			array('test_id' => $params['testId']), // where clause
+			array('test_id' => $testId), // where clause
 			array('%s', '%s'), // data format
 			array('%s') // where format
     	);
+
+		$url = array("https://stafftests.com/test/?testId=$testId");
+		$purgeResult = self::purgeCloudflareFiles($url);
+		$errorPurging = false;
+		if (is_wp_error($purgeResult)) {
+        	$errorPurging = true;
+    	}
 
 		if ($result === false) {
 			return new WP_REST_Response(array(
 				'message' => "Test update failed: $wpdb->last_error",
 			), WP_Http::INTERNAL_SERVER_ERROR);
 		} else {
+			$msg = "Test updated successfully";
+			if($errorPurging === true) {
+				$msg = "Test updated successfully, but purging cache failed.";
+			}
 			return new WP_REST_Response(array(
-				'message' => 'Test updated successfully',
+				'message' => $msg,
 			), WP_Http::OK);
 		}
 	}
@@ -140,12 +152,20 @@ class Test {
 		global $wpdb;
 		$table = Tables::getTestsTablename();
 		$params = $request->get_json_params();
+		$testId = $params['testId'];
 
 		$result = $wpdb->delete(
 			$table,
-			array('test_id' => $params['testId']), // where
+			array('test_id' => $testId), // where
 			array('%s') // where format
     	);
+
+		$url = array("https://stafftests.com/test/?testId=$testId");
+		$purgeResult = self::purgeCloudflareFiles($url);
+		$errorPurging = false;
+		if (is_wp_error($purgeResult)) {
+        	$errorPurging = true;
+    	}
 
 		if ($result === false) {
 			return new WP_REST_Response(array(
@@ -156,8 +176,12 @@ class Test {
 				'message' => 'Could not find test to delete with id: ' . $params['testId'],
 			), WP_Http::NOT_FOUND);
 		} else {
+			$msg = 'Test deleted successfully';
+			if($errorPurging === true) {
+				$msg = 'Test deleted successfully, but purging cache failed.';
+			}
 			return new WP_REST_Response(array(
-				'message' => 'Test deleted successfully',
+				'message' => $msg,
 			), WP_Http::OK);
 		}
 	}
@@ -200,5 +224,47 @@ class Test {
 			$wpdb->prepare("SELECT COUNT(*) FROM $table WHERE test_id = %s", $testId)
 		);
 		return $exists > 0;
+	}
+
+	public static function purgeCloudflareFiles($urls) {
+		// Your Cloudflare credentials
+		$zoneId = '2023022c037678987510be4529fcc2d3';
+		$apiToken = 'DadEN7UhHmVmsWo2Bs_xtxmKlXGqwTs74jX3EXgs';
+		
+		$cloudflareUrl = "https://api.cloudflare.com/client/v4/zones/{$zoneId}/purge_cache";
+		
+		$body = array(
+			'files' => $urls
+		);
+		
+		$args = array(
+			'method' => 'POST',
+			'headers' => array(
+				'Authorization' => 'Bearer ' . $apiToken, // For API tokens
+				// OR for API keys, use:
+				// 'X-Auth-Email' => 'your-email@example.com',
+				// 'X-Auth-Key' => $api_token,
+				'Content-Type' => 'application/json'
+			),
+			'body' => json_encode($body),
+			'timeout' => 30
+		);
+		
+		$response = wp_remote_post($cloudflareUrl, $args);
+
+		if (is_wp_error($response)) {
+			return new WP_Error('cloudflare_request_failed', 'Failed to connect to Cloudflare', array('status' => 500));
+		}
+		
+		$responseCode = wp_remote_retrieve_response_code($response);
+		$responseBody = wp_remote_retrieve_body($response);
+		$data = json_decode($responseBody, true);
+		
+		if ($responseCode !== 200 || !$data['success']) {
+			$errorMessage = isset($data['errors'][0]['message']) ? $data['errors'][0]['message'] : 'Unknown Cloudflare error';
+			return new WP_Error('cloudflare_api_error', $errorMessage, array('status' => $responseCode));
+		}
+		
+		return $data;
 	}
 }
