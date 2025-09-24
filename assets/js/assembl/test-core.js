@@ -9,7 +9,7 @@ const API_URL = "/wp-json/stafftests/v1";
 // Getting results from it should be skipped by the flow handler when building the final json.
 
 class FirstPage {
-    constructor(title, companyName, avatarUrl, testId) {
+    constructor(title, companyName, avatarUrl, testId, html) {
         // For now I don't see a need for a config object, this component will basically be 
         // a starting form and a checker for ads.
 
@@ -17,11 +17,15 @@ class FirstPage {
         this.companyName = companyName;
         this.avatarUrl = avatarUrl;
         this.testId = testId;
+        this.html = html;
 
-        this.adsStrictMode = TEST_CONFIG?.ads?.strict
+        this.adsStrictMode = TEST_CONFIG?.ads?.strict;
         // NOTE: This is just to test the disable adblock warning and possibly continue to check
         //during the test and fail in case adblock was ever enabled.
         // this.adsStrictMode = false
+
+        this.avatarTopMarginOffset = TEST_CONFIG?.firstPage?.avatarTopMarginOffset ?? "0px";
+        this.avatarBottomMarginOffset = TEST_CONFIG?.firstPage?.avatarBottomMarginOffset ?? "0px";
         
         this.handler = undefined;
     }
@@ -34,7 +38,7 @@ class FirstPage {
 
         let imgElementStr = "";
         if(this.avatarUrl) {
-            imgElementStr = `<img src=${this.avatarUrl} class="company-avatar">`;
+            imgElementStr = `<img src=${this.avatarUrl} class="company-avatar" style="margin-top:${this.avatarTopMarginOffset}; margin-bottom:${this.avatarBottomMarginOffset};">`;
         }
 
         // Create HTML string with all elements
@@ -46,10 +50,12 @@ class FirstPage {
         </style>
 
         <div class="test-container">
-            <h1>Welcome!</h1>
             ${imgElementStr}
-            <h5>${this.title}</h5>
-            <h5>Test by: ${this.companyName}</h5>
+            <h1 style="text-align: center; border-bottom: 3px solid #3498db;padding-bottom: 10px;">${this.title}</h1>
+
+            <div class="html-container">
+                ${this.html ?? ""}
+            </div>
             
             <form id="firstPageForm">
                 <div class="form-group">
@@ -64,7 +70,7 @@ class FirstPage {
 
                 <p hidden id="adblock-warning" style="margin-bottom:20px">Note: Ad blocker must be disabled to take the test.</p>
 
-                <button type="submit" class="submit-btn">Start Test</button>
+                <button type="submit" class="submit-btn">Start Application</button>
             </form>
 
             <div class="success-message" id="userMessage"></div>
@@ -83,7 +89,7 @@ class FirstPage {
             submitButton.disabled = true;
             
             const userMessage = document.getElementById('userMessage');
-            userMessage.innerText = "Starting test, one moment...";
+            userMessage.innerText = "Starting application, one moment...";
             userMessage.classList.add('show');
             userMessage.classList.replace('error-message', 'success-message');
             
@@ -151,8 +157,7 @@ class LastPage {
             <div class="test-container">
                 <h1>Test completed!</h1>
                 <div class="big-checkmark"></div>
-                <p style="margin-bottom:10px;">Your submission ID is: ${data.submissionId}</p>
-                <p>Please save this ID. The test creator might ask you for it to track your results.</p>
+                <p>Thanks for applying! If you're selected, we'll reach out by email with the next steps.</p>
             </div>
             `;
         }).catch(error => {
@@ -686,7 +691,8 @@ class FlowHandler {
         // console.log(`Total questions ${questionCounter(this.tests)}`);
 
         // Put this FirstPage at the beginning.
-        const firstPage = new FirstPage(this.testTitle, companyName, companyAvatarUrl, this.testId);
+        const firstPage = new FirstPage(this.testTitle, companyName, companyAvatarUrl,
+                                        this.testId, config?.firstPage?.html);
         this.tests.unshift(firstPage);
         
         // NOTE: Expecting the document where the javascript will be inserted to have the div

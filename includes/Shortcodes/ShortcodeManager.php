@@ -48,7 +48,8 @@ class ShortcodeManager {
 			$bakedInConfig['title']       = $row->title;
 			$bakedInConfig['configCode']  = $row->config_code;
 			$bakedInConfig['companyName'] = $user->display_name;
-			$bakedInConfig['avatarUrl']   = get_avatar_url($user->id);
+			//Size of logo roughly 3x the regular size of 96x96
+			$bakedInConfig['avatarUrl']   = get_avatar_url($user->id, array("size" => 300));
 
 			wp_localize_script('test-core.js', 'BAKED_IN_TEST_CONFIG', $bakedInConfig);
 

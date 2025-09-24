@@ -44,6 +44,13 @@ body {
     text-align: center;
     margin-bottom: 2rem;
     letter-spacing: -0.02em;
+
+    border-bottom: 3px solid #3498db;
+    padding-bottom: 10px;
+}
+
+.test-container h4 {
+    margin: 0;
 }
 
 .test-container h5 {
