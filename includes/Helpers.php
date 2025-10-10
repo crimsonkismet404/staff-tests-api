@@ -16,4 +16,19 @@ class Helpers {
 		// Trim to exactly 10 characters
 		return substr($base64, 0, 10);
     }
+
+	public static function removeAllStylesExcept($styleHandle) {
+		// This hook fires when styles are about to be printed
+		add_action('wp_print_styles', function() use ($styleHandle) {
+			global $wp_styles;
+
+			// Clear everything
+			$wp_styles->queue = array();
+			
+			// Re-add only your style
+			if (isset($wp_styles->registered[$styleHandle])) {
+				$wp_styles->queue[] = $styleHandle;
+			}
+		}, 999);
+	}
 }

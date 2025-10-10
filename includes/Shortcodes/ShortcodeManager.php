@@ -4,6 +4,7 @@ namespace StaffTests\Shortcodes;
 
 use StaffTests\DB\Tables;
 use StaffTests\Models\Client;
+use StaffTests\Helpers;
 
 class ShortcodeManager {
 	public static function register() {
@@ -12,9 +13,9 @@ class ShortcodeManager {
 	}
 
 	public static function testLoader() {
-		// $js_core_path = STAFFTESTS_HOME . 'assets/js/assembl/test-core.js'; //DEV
-		$js_core_path = STAFFTESTS_HOME . 'assets/js/dist/test-core-1.0.0.min.js'; //DIST
-		$js_core_style_path = STAFFTESTS_HOME . 'assets/css/test-core.css';
+		// $js_core_path = STAFFTESTS_HOME_URL . 'assets/js/assembl/test-core.js'; //DEV
+		$js_core_path = STAFFTESTS_HOME_URL . 'assets/js/dist/test-core-1.0.0.min.js'; //DIST
+		$js_core_style_path = STAFFTESTS_HOME_URL . 'assets/css/test-core.css';
 		wp_enqueue_script(
 			'test-core.js',
 			$js_core_path,
@@ -76,7 +77,7 @@ class ShortcodeManager {
 
 		wp_enqueue_script(
 			'client-portal',
-			STAFFTESTS_HOME . 'assets/js/assembl/client-portal.js',
+			STAFFTESTS_HOME_URL . 'assets/js/assembl/client-portal.js',
 			array(),
 			'1.0.0',
 			true
@@ -84,7 +85,7 @@ class ShortcodeManager {
 
 		wp_enqueue_script(
 			'Chart-4.5.0.min.js',
-			STAFFTESTS_HOME . 'assets/js/dist/Chart-4.5.0.min.js',
+			STAFFTESTS_HOME_URL . 'assets/js/dist/Chart-4.5.0.min.js',
 			array(),        // dependencies (e.g., array('jquery') if needed)
 			'1.0.0',// filemtime($js_core_file),         // version
 			true             // in footer

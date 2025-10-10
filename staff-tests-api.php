@@ -11,7 +11,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('STAFFTESTS_HOME', plugin_dir_url(__FILE__));
+define('STAFFTESTS_HOME_URL', plugin_dir_url(__FILE__)); // For URLs (JS, CSS, images)
+define('STAFFTESTS_HOME_PATH', plugin_dir_path(__FILE__)); // For file includes
 
 // This code is neccesary for autoloading the project structure.
 spl_autoload_register(function ($class) {
