@@ -979,9 +979,13 @@ class ToastSystem {
                 ${title ? `<div class="toast-title">${title}</div>` : ''}
                 ${message ? `<div class="toast-message">${message}</div>` : ''}
             </div>
-            <button class="toast-close" onclick="toastSystem.remove(this.parentElement)">&times;</button>
+            <button class="toast-close">&times;</button>
             ${duration > 0 ? '<div class="toast-progress"></div>' : ''}
         `;
+
+        toast.querySelector('.toast-close').onclick = () => {
+            this.remove(toast);
+        }
 
         return toast;
     }
